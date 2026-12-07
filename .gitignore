@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+
+# The Excel file is a local working copy. The workflow downloads it from
+# Google Sheets on each run, and the CSV is committed so changes have a diff.
+content/site-content.xlsx

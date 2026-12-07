@@ -1,0 +1,84 @@
+name: Update site content from Google Sheets
+
+on:
+  schedule:
+    # Hourly. Keeps a private repository inside the free Actions allowance.
+    # On a public repository you can use "*/15 * * * *" for free.
+    - cron: "0 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [sheet-updated]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: content-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SHEET_ID: ${{ vars.GOOGLE_SHEET_ID }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install --quiet openpyxl
+
+      - name: Download the Google Sheet
+        if: env.SHEET_ID != ''
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx" \
+            --output content/site-content.xlsx
+          python3 - <<'PY'
+          import sys
+          import zipfile
+
+          try:
+              with zipfile.ZipFile("content/site-content.xlsx") as book:
+                  ok = "xl/workbook.xml" in book.namelist()
+          except Exception:
+              ok = False
+
+          if not ok:
+              print(
+                  "::error::The download is not an XLSX workbook. "
+                  "Set the Google Sheet to 'Anyone with the link can view' "
+                  "and check the GOOGLE_SHEET_ID variable."
+              )
+              sys.exit(1)
+          PY
+
+      - name: Warn when the sheet ID is missing
+        if: env.SHEET_ID == ''
+        run: |
+          echo "::warning::GOOGLE_SHEET_ID is not set. Add it under Settings > Secrets and variables > Actions > Variables."
+
+      - name: Rebuild the site
+        if: env.SHEET_ID != ''
+        run: python3 tools/content.py build
+
+      - name: Commit and push
+        if: env.SHEET_ID != ''
+        run: |
+          if git diff --quiet -- index.html content/site-content.csv; then
+            echo "No content changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html content/site-content.csv
+          git commit -m "Update site content from Google Sheets"
+          git push origin HEAD:main
