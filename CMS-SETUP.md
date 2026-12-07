@@ -42,39 +42,17 @@ The site copy is already public, so view-only sharing is safe. Do not share it a
 
 The workflow lives in `.github/workflows/update-content.yml`.
 
-After the first successful run, the site checks for changes every hour. The optional trigger in section 5 makes it update in about a minute.
+After the first successful run, the site checks for changes every 15 minutes. The optional trigger in section 5 makes it update in about a minute.
 
-## 3. Choose a host
+## 3. Hosting
 
-This repository is private. On GitHub Free, two limits matter:
+The repository is public and GitHub Pages is already enabled from `main` / root.
 
-- **GitHub Pages** only works from public repositories.
-- **GitHub Actions** on a private repository has a monthly minute allowance.
+Live URL: <https://anusrivarierweb.github.io/Path-Fitness/>
 
-Pick one:
+Pages rebuilds automatically after every push from the content Action. No further setup is needed.
 
-**Option A: make the repository public, use GitHub Pages**
-
-This is the simplest setup and costs nothing.
-
-1. On GitHub, open **Settings > General**.
-2. Scroll to **Danger zone > Change repository visibility > Change to public**.
-3. Open **Settings > Pages**.
-4. Set **Source** to **Deploy from a branch**, branch `main`, folder `/ (root)`.
-5. Save. The site appears at `https://anusrivarierweb.github.io/Path-Fitness/`.
-
-The site copy is public anyway, and the repository holds no passwords or keys. You can then change the schedule to every 15 minutes for free.
-
-**Option B: keep the repository private, use Netlify or Cloudflare Pages**
-
-1. Create a free Netlify or Cloudflare Pages account.
-2. Connect the GitHub repository.
-3. Leave the build command empty and the output directory as `/`.
-4. Every push from the Action deploys the site.
-
-Keep the hourly schedule. On a private repository, a run every 15 minutes would use more than the free monthly Actions allowance.
-
-The Action commits only when text actually changes, so the host does not rebuild every hour.
+If the repository is ever made private again, GitHub Free will stop publishing Pages. In that case, connect Netlify or Cloudflare Pages instead, and change the schedule back to hourly.
 
 ## 4. How an update reaches the live site
 
@@ -94,7 +72,7 @@ If nothing changed, the workflow makes no commit.
 
 ## 5. Make updates instant (optional)
 
-The schedule is automatic, but it can take up to an hour. For updates in about a minute, add a Google Apps Script trigger.
+The schedule is automatic, but it can take up to 15 minutes. For updates in about a minute, add a Google Apps Script trigger.
 
 1. In the Google Sheet, choose **Extensions > Apps Script**.
 2. Paste the script below.

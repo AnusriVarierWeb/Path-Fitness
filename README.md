@@ -38,15 +38,13 @@ Opening `index.html` directly in a browser also works.
 
 ## Deploy
 
-**GitHub Pages**: free for public repositories. Push, then open **Settings > Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
+The repository is public and GitHub Pages is enabled from `main` / root.
 
-This repository is currently private. GitHub Free does not publish Pages from private repositories. Either make the repository public, or use a host that supports private repositories.
+Live site: <https://anusrivarierweb.github.io/Path-Fitness/>
 
-**Netlify / Vercel / Cloudflare Pages**: connect the repository. No build command and no output directory are needed. These work with a private repository on their free plans.
+Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
-**Custom domain**: point `pathfitness.in` at your host. For GitHub Pages add a `CNAME` file containing `pathfitness.in`.
-
-See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
+**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Until the domain is connected, the canonical URL in `index.html` still points to `pathfitness.in`.
 
 ## What's interactive
 
@@ -119,7 +117,7 @@ Short version:
 4. On GitHub, go to **Settings > Secrets and variables > Actions > Variables** and add `GOOGLE_SHEET_ID`.
 5. Run **Actions > Update site content from Google Sheets > Run workflow**.
 
-After that it checks every hour, and you can also trigger it by hand. The optional Apps Script trigger in [CMS-SETUP.md](CMS-SETUP.md) makes it update in about a minute.
+After that it checks every 15 minutes, and you can also trigger it by hand. The optional Apps Script trigger in [CMS-SETUP.md](CMS-SETUP.md) makes it update in about a minute.
 
 The site stays static. The Action commits the rebuilt `index.html` and the CSV, and your host deploys the commit.
 

@@ -2,9 +2,8 @@ name: Update site content from Google Sheets
 
 on:
   schedule:
-    # Hourly. Keeps a private repository inside the free Actions allowance.
-    # On a public repository you can use "*/15 * * * *" for free.
-    - cron: "0 * * * *"
+    # Every 15 minutes. Standard runners are free on public repositories.
+    - cron: "*/15 * * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [sheet-updated]
