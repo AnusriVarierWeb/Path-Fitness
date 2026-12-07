@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Spreadsheet CMS for the PATH Fitness and Rehab website.
 
-The site stays plain HTML. Editable copy is tagged in ``index.html`` with
+The site stays plain HTML. Editable copy is tagged in ``demo/index.html`` with
 ``data-cms="section.tag.01"`` keys, then exported to a spreadsheet
 (``content/site-content.csv`` and ``.xlsx``). After editing the sheet, run
-``build`` to write the new copy back into ``index.html``.
+``build`` to write the new copy back into ``demo/index.html``.
 
 Commands
 --------
-    python3 tools/content.py annotate   # tag copy in index.html (one-off)
-    python3 tools/content.py export     # rebuild the sheet from index.html
-    python3 tools/content.py build      # apply sheet edits to index.html
+    python3 tools/content.py annotate   # tag copy in demo/index.html (one-off)
+    python3 tools/content.py export     # rebuild the sheet from demo/index.html
+    python3 tools/content.py build      # apply sheet edits to demo/index.html
     python3 tools/content.py check      # compare sheet keys with the HTML
 
 Only the inside of tagged elements is replaced. Layout, links, images, scripts
@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cms  # noqa: E402  (local offset-aware scanner)
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / "index.html"
+SITE = ROOT / "demo" / "index.html"
 SHEET_CSV = ROOT / "content" / "site-content.csv"
 SHEET_XLSX = ROOT / "content" / "site-content.xlsx"
 
@@ -373,7 +373,7 @@ def collect_rows() -> list[dict[str, str]]:
     seen = set()
     for row in rows:
         if row["key"] in seen:
-            raise SystemExit(f"Duplicate key in index.html: {row['key']}")
+            raise SystemExit(f"Duplicate key in demo/index.html: {row['key']}")
         seen.add(row["key"])
     return rows
 
@@ -460,6 +460,7 @@ def write_xlsx(rows: list[dict[str, str]]) -> None:
         ("PATH website content", True),
         ("", False),
         ("Each topic has its own tab at the bottom of this workbook.", False),
+        ("This sheet updates the full site preview at /demo/. The opening soon page is separate.", False),
         ("Edit only the Text column. Do not change keys or delete the How to edit tab.", False),
         ("", False),
         ("1.  Click a topic tab and edit the Text column.", False),
@@ -601,7 +602,7 @@ def build() -> None:
 
     missing = [key for key in sheet_keys if key not in by_key and not key.startswith("seo.")]
     if missing:
-        print("Keys in the sheet that no longer exist in index.html:")
+        print("Keys in the sheet that no longer exist in demo/index.html:")
         for key in missing[:12]:
             print("  -", key)
         raise SystemExit("Fix the sheet keys, or run export to rebuild it.")
@@ -639,7 +640,7 @@ def build() -> None:
     else:
         print(f"Applied {changed} change(s) from {SHEET_CSV.relative_to(ROOT)}")
     if changed == 0:
-        print("index.html already matches the sheet.")
+        print("demo/index.html already matches the sheet.")
 
 
 def check() -> None:
@@ -653,7 +654,7 @@ def check() -> None:
     sheet_keys = {row["key"] for row in sheet_rows}
     only_html = sorted(html_keys - sheet_keys)
     only_sheet = sorted(key for key in sheet_keys - html_keys if not key.startswith("seo."))
-    print(f"index.html keys: {len(html_keys)}   sheet keys: {len(sheet_keys)}")
+    print(f"demo/index.html keys: {len(html_keys)}   sheet keys: {len(sheet_keys)}")
     if only_html:
         print("\nIn the site but missing from the sheet:")
         for key in only_html[:20]:

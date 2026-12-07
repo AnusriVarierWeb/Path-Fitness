@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /demo/
 
-Sitemap: https://pathfitness.in/sitemap.xml
+Sitemap: https://anusrivarierweb.github.io/Path-Fitness/sitemap.xml

@@ -1,13 +1,16 @@
 # PATH Fitness and Rehab: website
 
 A fast, dependency-free marketing site for **PATH Fitness and Rehab**, Thondayad, Calicut.
+The root is a branded opening soon page. The full site preview lives at `/demo/`.
 Built with plain HTML, CSS and JavaScript so it can be hosted anywhere and edited without a toolchain.
 
 ## What's in here
 
 ```
 Path-Fitness/
-├── index.html                 # all page content and sections
+├── index.html                 # opening soon page
+├── demo/
+│   └── index.html             # full site preview, managed by the content sheet
 ├── content/
 │   ├── site-content.csv       # editable copy, one flat table (git-friendly)
 │   └── site-content.xlsx      # the same copy, one tab per topic
@@ -15,8 +18,10 @@ Path-Fitness/
 │   ├── content.py             # export / build / check the content sheet
 │   └── cms.py                 # small HTML offset helper
 ├── assets/
-│   ├── css/style.css          # design system + responsive layout
-│   ├── js/main.js             # nav, quiz, tabs, form, lightbox
+│   ├── css/
+│   │   ├── style.css          # demo design system + responsive layout
+│   │   └── coming-soon.css    # opening soon page
+│   ├── js/main.js             # demo nav, quiz, tabs, form, lightbox
 │   ├── img/                   # facility photos
 │   └── favicon.svg
 ├── robots.txt
@@ -32,21 +37,27 @@ Any static server works. From this folder:
 python3 -m http.server 4321
 ```
 
-Then open <http://localhost:4321>.
+Then open:
 
-Opening `index.html` directly in a browser also works.
+- <http://localhost:4321/> for the opening soon page
+- <http://localhost:4321/demo/> for the full site preview
+
+Opening `index.html` directly also works. Use the local server for the demo so the `/demo/` URL resolves like the live site.
 
 ## Deploy
 
 The repository is public and GitHub Pages is enabled from `main` / root.
 
-Live site: <https://anusrivarierweb.github.io/Path-Fitness/>
+- Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
+- Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
 
 Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
-**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Until the domain is connected, the canonical URL in `index.html` still points to `pathfitness.in`.
+**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in both `index.html` and `demo/index.html`, plus `sitemap.xml` and `robots.txt`.
 
 ## What's interactive
+
+The interactive features below are in the demo at `/demo/`. The opening soon page is a single static screen.
 
 | Feature | Where |
 | --- | --- |
@@ -63,7 +74,9 @@ No data is stored or sent to a server. Every enquiry opens WhatsApp directly.
 
 ## Edit the copy with the spreadsheet
 
-Nearly every piece of marketing text lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
+Nearly every piece of text in the full site preview lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
+
+The sheet updates `demo/index.html`. The opening soon page at `index.html` is a small standalone page and is not in the sheet.
 
 A `.csv` file cannot contain tabs. The matching `content/site-content.csv` is a single flat backup of all topics, useful for Git diffs and as a fallback.
 
@@ -85,14 +98,14 @@ Other commands:
 
 ```bash
 python3 tools/content.py check   # confirm every sheet row still matches the site
-python3 tools/content.py export  # rebuild the sheet from index.html
+python3 tools/content.py export  # rebuild the sheet from demo/index.html
 ```
 
 `export` overwrites the sheet, so use it only after changing the HTML structure, not after editing copy.
 
 **Good to know**
 
-- The keys live in `index.html` as `data-cms="..."` attributes. Do not rename or remove them.
+- The keys live in `demo/index.html` as `data-cms="..."` attributes. Do not rename or remove them.
 - Some cells contain tags such as `<em>` or `<br>`. Leave those tags in place and edit the words around them.
 - The sheet does not include links, images, the WhatsApp number, quiz questions or form logic.
 - Python 3 is needed for `build`. The Excel file needs `openpyxl` (`pip3 install openpyxl`); without it, edit the CSV and everything still works.
@@ -102,7 +115,7 @@ python3 tools/content.py export  # rebuild the sheet from index.html
 The recommended setup edits the site from a Google Sheet and publishes changes automatically:
 
 ```
-Google Sheets  ->  GitHub Action  ->  index.html  ->  GitHub Pages / Netlify
+Google Sheets  ->  GitHub Action  ->  demo/index.html  ->  GitHub Pages / Netlify
 ```
 
 You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the HTML and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
@@ -119,7 +132,7 @@ Short version:
 
 After that it checks every 15 minutes, and you can also trigger it by hand. The optional Apps Script trigger in [CMS-SETUP.md](CMS-SETUP.md) makes it update in about a minute.
 
-The site stays static. The Action commits the rebuilt `index.html` and the CSV, and your host deploys the commit.
+The site stays static. The Action commits the rebuilt `demo/index.html` and the CSV, and your host deploys the commit.
 
 ### Manual fallback
 
@@ -133,7 +146,7 @@ If you prefer to edit locally, or you are not on GitHub yet:
 
    ```bash
    python3 tools/content.py build
-   git add content/site-content.csv index.html
+   git add content/site-content.csv demo/index.html
    git commit -m "Update website copy"
    git push
    ```
@@ -156,11 +169,11 @@ If you install **Google Drive for desktop** and move the project folder into **M
 
 ## Editing the essentials
 
-**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in `index.html` links and in `WHATSAPP` at the top of `assets/js/main.js`. Change both. The enquiry form and quiz result also use this number.
+**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in both `index.html` and `demo/index.html`, and in `WHATSAPP` at the top of `assets/js/main.js`. Change all three. The enquiry form and quiz result also use this number.
 
 **Prices**: intentionally not published. All packages show "Get plans on WhatsApp" instead. To publish prices, add them inside the `.program-panel` blocks in `#programs`.
 
-**Address / hours / Instagram**: search `#visit` in `index.html`.
+**Address / hours / Instagram**: search `#visit` in `demo/index.html`. The opening soon page has its own address and Instagram link in `index.html`.
 
 **Quiz questions, answers and result copy**: `assets/js/main.js`, in the `QUESTIONS` and `TRACKS` objects near the top.
 

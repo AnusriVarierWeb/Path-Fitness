@@ -1,0 +1,348 @@
+/* ==========================================================================
+   PATH Fitness and Rehab: opening soon page
+   A single-screen holding page. The full site lives at /demo/.
+   ========================================================================== */
+
+:root {
+  --ink: #0e0d0b;
+  --paper: #f7f1e4;
+  --amber: #f2a93b;
+  --amber-hot: #ffbe45;
+  --muted: rgba(247, 241, 228, 0.72);
+  --line: rgba(247, 241, 228, 0.16);
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --gutter: clamp(20px, 5vw, 64px);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+/* ---------- Background ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(90deg, rgba(14, 13, 11, 0.98) 0%, rgba(14, 13, 11, 0.92) 42%, rgba(14, 13, 11, 0.48) 100%),
+    url("../img/racks.jpg") 64% center / cover no-repeat;
+}
+
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 10% 16%, rgba(242, 169, 59, 0.14), transparent 44%),
+    linear-gradient(180deg, transparent 52%, rgba(14, 13, 11, 0.88) 100%);
+}
+
+.site-head,
+.main,
+.site-foot {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Header ---------- */
+
+.site-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px var(--gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: rgba(14, 13, 11, 0.35);
+}
+
+.brand-mark svg { width: 22px; height: 22px; }
+
+.brand-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+.brand-sub {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.head-link {
+  padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.head-link:hover {
+  color: var(--paper);
+  border-color: var(--amber);
+}
+
+/* ---------- Main ---------- */
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: clamp(36px, 7vw, 96px) var(--gutter);
+}
+
+.content { width: min(820px, 100%); }
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 22px;
+  color: var(--amber);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 46px;
+  height: 1px;
+  background: var(--amber);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 26px;
+  padding: 9px 14px;
+  border: 1px solid rgba(242, 169, 59, 0.42);
+  background: rgba(242, 169, 59, 0.07);
+  color: var(--amber);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 0 rgba(242, 169, 59, 0.55);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(242, 169, 59, 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(242, 169, 59, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(242, 169, 59, 0); }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 9.2vw, 8rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.accent { color: var(--amber); }
+
+.lede {
+  max-width: 620px;
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-size: clamp(0.98rem, 1.3vw, 1.14rem);
+  line-height: 1.7;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover { transform: translateY(-2px); }
+.btn span { transition: transform 0.2s ease; }
+.btn:hover span { transform: translate(2px, -2px); }
+
+.btn-primary {
+  background: var(--amber);
+  color: var(--ink);
+}
+.btn-primary:hover { background: var(--amber-hot); }
+
+.btn-ghost {
+  border-color: var(--line);
+  background: rgba(14, 13, 11, 0.24);
+  color: var(--paper);
+}
+.btn-ghost:hover { border-color: rgba(247, 241, 228, 0.42); }
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 30px 0 0;
+  color: rgba(247, 241, 228, 0.56);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(247, 241, 228, 0.28);
+  color: var(--paper);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.demo-link:hover {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.demo-link span { transition: transform 0.2s ease; }
+.demo-link:hover span { transform: translateX(3px); }
+
+/* ---------- Footer ---------- */
+
+.site-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px 30px;
+  flex-wrap: wrap;
+  padding: 20px var(--gutter);
+  border-top: 1px solid var(--line);
+  color: rgba(247, 241, 228, 0.58);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.site-foot p { margin: 0; }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+  .backdrop {
+    background:
+      linear-gradient(180deg, rgba(14, 13, 11, 0.9) 0%, rgba(14, 13, 11, 0.95) 52%, var(--ink) 100%),
+      url("../img/racks.jpg") 60% center / cover no-repeat;
+  }
+
+  .site-head { padding-top: 20px; }
+  .head-link { display: none; }
+
+  .main {
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+
+  .title { font-size: clamp(3.4rem, 14vw, 5rem); }
+  .lede { margin-top: 22px; }
+
+  .actions .btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .site-foot { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html { scroll-behavior: auto; }
+}

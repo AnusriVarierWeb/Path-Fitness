@@ -3,19 +3,21 @@
 This site uses a small Git-based CMS:
 
 ```
-Google Sheets  ->  GitHub Action  ->  index.html  ->  GitHub Pages / Netlify
+Google Sheets  ->  GitHub Action  ->  demo/index.html  ->  GitHub Pages / Netlify
 ```
 
 - **Google Sheets** is where you edit, from any laptop or phone.
-- **GitHub Actions** rebuilds the HTML on a schedule, or immediately when triggered.
+- **GitHub Actions** rebuilds the demo HTML on a schedule, or immediately when triggered.
 - **Your host** publishes the new commit.
 
 There is no CMS server and no database. The spreadsheet holds the copy. The repository holds the history, and the CSV is the readable diff.
 
+The sheet manages the full site preview at `demo/index.html`. The opening soon page at `index.html` is a separate standalone page and is not in the sheet.
+
 ## 1. Put the workbook in Google Sheets
 
 1. Go to [Google Drive](https://drive.google.com).
-2. Upload `content/site-content.xlsx` from this folder.
+2. Upload `content/site-content.xlsx` from this folder. If it is missing, run `python3 tools/content.py export` first to rebuild it.
 3. Right-click the uploaded file and choose **Open with > Google Sheets**.
 4. In Google Sheets, choose **File > Save as Google Sheets**.
 5. Share it: **Share > General access > Anyone with the link > Viewer**.
@@ -48,7 +50,9 @@ After the first successful run, the site checks for changes every 15 minutes. Th
 
 The repository is public and GitHub Pages is already enabled from `main` / root.
 
-Live URL: <https://anusrivarierweb.github.io/Path-Fitness/>
+Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
+
+Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
 
 Pages rebuilds automatically after every push from the content Action. No further setup is needed.
 
@@ -60,7 +64,7 @@ Each run:
 
 1. Downloads the Google Sheet as XLSX.
 2. Runs `python3 tools/content.py build`.
-3. Commits `index.html` and `content/site-content.csv` if the text changed.
+3. Commits `demo/index.html` and `content/site-content.csv` if the text changed.
 4. Pushes to `main`.
 
 Your host then deploys that commit:
@@ -131,9 +135,9 @@ The token needs **Contents: Read and write** because GitHub maps `repository_dis
 
 ## Notes
 
-- The Action commits `index.html` and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
+- The Action commits `demo/index.html` and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
 - The build reads every tab except **How to edit**. You can rename topic tabs, but keep the **How to edit** tab and the column headers.
-- Do not change the `key` column. Keys connect a row to a place in `index.html`.
+- Do not change the `key` column. Keys connect a row to a place in `demo/index.html`.
 - A CSV cannot hold tabs. Use the XLSX for the topic tabs, or use the Google Sheet directly.
 - To change the WhatsApp number, address, images or quiz questions, edit the files listed in `README.md`.
 - If you outgrow the spreadsheet, the same build command works with any source that produces `content/site-content.csv`.
