@@ -72,12 +72,12 @@ jobs:
       - name: Commit and push
         if: env.SHEET_ID != ''
         run: |
-          if git diff --quiet -- demo/index.html content/site-content.csv; then
+          if git diff --quiet -- demo content/site-content.csv; then
             echo "No content changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add demo/index.html content/site-content.csv
+          git add demo content/site-content.csv
           git commit -m "Update site content from Google Sheets"
           git push origin HEAD:main

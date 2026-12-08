@@ -10,7 +10,13 @@ Built with plain HTML, CSS and JavaScript so it can be hosted anywhere and edite
 Path-Fitness/
 ├── index.html                 # opening soon page
 ├── demo/
-│   └── index.html             # full site preview, managed by the content sheet
+│   ├── index.html             # home, managed by the content sheet
+│   ├── why.html               # why PATH, who it is for, vision
+│   ├── services.html          # services with interactive filters
+│   ├── programs.html          # one-on-one and mini group comparison
+│   ├── assessment.html        # the 60-second quiz
+│   ├── team.html              # coaches, wider team and gallery
+│   └── visit.html             # address, form, map and FAQ
 ├── content/
 │   ├── site-content.csv       # editable copy, one flat table (git-friendly)
 │   └── site-content.xlsx      # the same copy, one tab per topic
@@ -42,7 +48,16 @@ Then open:
 - <http://localhost:4321/> for the opening soon page
 - <http://localhost:4321/demo/> for the full site preview
 
-Opening `index.html` directly also works. Use the local server for the demo so the `/demo/` URL resolves like the live site.
+The demo has one page per topic:
+
+- <http://localhost:4321/demo/why.html>
+- <http://localhost:4321/demo/services.html>
+- <http://localhost:4321/demo/programs.html>
+- <http://localhost:4321/demo/assessment.html>
+- <http://localhost:4321/demo/team.html>
+- <http://localhost:4321/demo/visit.html>
+
+Opening `index.html` directly also works. Use the local server for the demo so page links and asset paths resolve like the live site.
 
 ## Deploy
 
@@ -50,24 +65,26 @@ The repository is public and GitHub Pages is enabled from `main` / root.
 
 - Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
 - Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
+- Multi-page demo: add `why.html`, `services.html`, `programs.html`, `assessment.html`, `team.html` or `visit.html` to the same path.
 
 Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
-**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in both `index.html` and `demo/index.html`, plus `sitemap.xml` and `robots.txt`.
+**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in every page under `demo/`, plus `index.html`, `sitemap.xml` and `robots.txt`.
 
 ## What's interactive
 
-The interactive features below are in the demo at `/demo/`. The opening soon page is a single static screen.
+The demo is a set of linked pages, not one long scroll. The opening soon page is still a single static screen.
 
 | Feature | Where |
 | --- | --- |
-| 6-question PATH assessment → personalised starting track | `#assessment` |
+| 6-question PATH assessment → personalised starting track | `demo/assessment.html` |
 | Sends quiz answers to WhatsApp as a pre-filled message | quiz result |
-| Enquiry form → opens WhatsApp with details ready to send | `#visit` |
-| One-on-one / mini-group program switcher | `#programs` |
-| Photo lightbox | `#inside` |
-| FAQ accordion | `#faq` |
-| Scroll progress, sticky nav, reveal animations, counters | site-wide |
+| Enquiry form → opens WhatsApp with details ready to send | `demo/visit.html` |
+| One-on-one / mini-group program switcher | `demo/programs.html` |
+| Service filters for strength, rehab, lifestyle and add-ons | `demo/services.html` |
+| Photo lightbox | `demo/team.html` |
+| FAQ accordion | `demo/visit.html` |
+| Page transition, active nav, scroll progress, reveal animations, counters | all demo pages |
 | Floating WhatsApp + mobile action bar | site-wide |
 
 No data is stored or sent to a server. Every enquiry opens WhatsApp directly.
@@ -76,7 +93,7 @@ No data is stored or sent to a server. Every enquiry opens WhatsApp directly.
 
 Nearly every piece of text in the full site preview lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
 
-The sheet updates `demo/index.html`. The opening soon page at `index.html` is a small standalone page and is not in the sheet.
+The sheet updates every page under `demo/`. The opening soon page at `index.html` is a small standalone page and is not in the sheet. Shared header and footer rows update all demo pages at once.
 
 A `.csv` file cannot contain tabs. The matching `content/site-content.csv` is a single flat backup of all topics, useful for Git diffs and as a fallback.
 
@@ -98,14 +115,15 @@ Other commands:
 
 ```bash
 python3 tools/content.py check   # confirm every sheet row still matches the site
-python3 tools/content.py export  # rebuild the sheet from demo/index.html
+python3 tools/content.py export  # rebuild the sheet from the demo pages
 ```
 
 `export` overwrites the sheet, so use it only after changing the HTML structure, not after editing copy.
 
 **Good to know**
 
-- The keys live in `demo/index.html` as `data-cms="..."` attributes. Do not rename or remove them.
+- The keys live across the files in `demo/` as `data-cms="..."` attributes. Do not rename or remove them.
+- Header and footer keys are shared by every page. Editing one of those rows changes all pages.
 - Some cells contain tags such as `<em>` or `<br>`. Leave those tags in place and edit the words around them.
 - The sheet does not include links, images, the WhatsApp number, quiz questions or form logic.
 - Python 3 is needed for `build`. The Excel file needs `openpyxl` (`pip3 install openpyxl`); without it, edit the CSV and everything still works.
@@ -115,10 +133,10 @@ python3 tools/content.py export  # rebuild the sheet from demo/index.html
 The recommended setup edits the site from a Google Sheet and publishes changes automatically:
 
 ```
-Google Sheets  ->  GitHub Action  ->  demo/index.html  ->  GitHub Pages / Netlify
+Google Sheets  ->  GitHub Action  ->  demo pages  ->  GitHub Pages / Netlify
 ```
 
-You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the HTML and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
+You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the demo pages and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
 
 Full steps: **[CMS-SETUP.md](CMS-SETUP.md)**.
 
@@ -132,7 +150,7 @@ Short version:
 
 After that it checks every 15 minutes, and you can also trigger it by hand. The optional Apps Script trigger in [CMS-SETUP.md](CMS-SETUP.md) makes it update in about a minute.
 
-The site stays static. The Action commits the rebuilt `demo/index.html` and the CSV, and your host deploys the commit.
+The site stays static. The Action commits the rebuilt demo pages and the CSV, and your host deploys the commit.
 
 ### Manual fallback
 
@@ -146,7 +164,7 @@ If you prefer to edit locally, or you are not on GitHub yet:
 
    ```bash
    python3 tools/content.py build
-   git add content/site-content.csv demo/index.html
+   git add content/site-content.csv demo
    git commit -m "Update website copy"
    git push
    ```
@@ -169,11 +187,11 @@ If you install **Google Drive for desktop** and move the project folder into **M
 
 ## Editing the essentials
 
-**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in both `index.html` and `demo/index.html`, and in `WHATSAPP` at the top of `assets/js/main.js`. Change all three. The enquiry form and quiz result also use this number.
+**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in `index.html`, every page under `demo/`, and `WHATSAPP` at the top of `assets/js/main.js`. Change all of them. The enquiry form and quiz result also use this number.
 
-**Prices**: intentionally not published. All packages show "Get plans on WhatsApp" instead. To publish prices, add them inside the `.program-panel` blocks in `#programs`.
+**Prices**: intentionally not published. All packages show "Get plans on WhatsApp" instead. To publish prices, add them inside the `.program-panel` blocks in `demo/programs.html`.
 
-**Address / hours / Instagram**: search `#visit` in `demo/index.html`. The opening soon page has its own address and Instagram link in `index.html`.
+**Address / hours / Instagram**: search `#visit` in `demo/visit.html`. The opening soon page has its own address and Instagram link in `index.html`.
 
 **Quiz questions, answers and result copy**: `assets/js/main.js`, in the `QUESTIONS` and `TRACKS` objects near the top.
 

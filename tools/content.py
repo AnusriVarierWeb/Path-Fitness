@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Spreadsheet CMS for the PATH Fitness and Rehab website.
 
-The site stays plain HTML. Editable copy is tagged in ``demo/index.html`` with
+The site stays plain HTML. Editable copy is tagged across the demo pages with
 ``data-cms="section.tag.01"`` keys, then exported to a spreadsheet
 (``content/site-content.csv`` and ``.xlsx``). After editing the sheet, run
-``build`` to write the new copy back into ``demo/index.html``.
+``build`` to write the new copy back into every demo page.
 
 Commands
 --------
-    python3 tools/content.py annotate   # tag copy in demo/index.html (one-off)
-    python3 tools/content.py export     # rebuild the sheet from demo/index.html
-    python3 tools/content.py build      # apply sheet edits to demo/index.html
+    python3 tools/content.py export     # rebuild the sheet from the demo pages
+    python3 tools/content.py build      # apply sheet edits to the demo pages
     python3 tools/content.py check      # compare sheet keys with the HTML
 
 Only the inside of tagged elements is replaced. Layout, links, images, scripts
@@ -31,7 +30,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cms  # noqa: E402  (local offset-aware scanner)
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / "demo" / "index.html"
+DEMO = ROOT / "demo"
+PAGES = [
+    DEMO / "index.html",
+    DEMO / "why.html",
+    DEMO / "services.html",
+    DEMO / "programs.html",
+    DEMO / "assessment.html",
+    DEMO / "team.html",
+    DEMO / "visit.html",
+]
+SITE = PAGES[0]
 SHEET_CSV = ROOT / "content" / "site-content.csv"
 SHEET_XLSX = ROOT / "content" / "site-content.xlsx"
 
@@ -98,18 +107,18 @@ CSV_COLUMNS = ["key", "section", "element", "text", "note"]
 # Each group becomes its own tab in the .xlsx workbook, in page order.
 # A CSV file cannot hold tabs, so it stays a single flat table.
 SHEET_GROUPS = [
-    ("Header & Hero", {"header", "top"}),
+    ("Header & Hero", {"header", "top", "explore"}),
     ("Stats", {"stats"}),
-    ("Why PATH", {"why"}),
-    ("Services", {"services"}),
-    ("Programs", {"programs"}),
-    ("Assessment", {"assessment"}),
+    ("Why PATH", {"why", "why-hero"}),
+    ("Services", {"services", "services-hero"}),
+    ("Programs", {"programs", "programs-hero"}),
+    ("Assessment", {"assessment", "assessment-hero", "assessment-next"}),
     ("Who It's For", {"who"}),
-    ("Team", {"team"}),
+    ("Team", {"team", "team-hero"}),
     ("Vision & Mission", {"vision"}),
     ("Gallery", {"inside"}),
     ("FAQ", {"faq"}),
-    ("Visit & Form", {"visit"}),
+    ("Visit & Form", {"visit", "visit-hero"}),
     ("Final CTA & Footer", {"final-cta", "footer"}),
     ("SEO", {"SEO"}),
 ]
@@ -212,106 +221,10 @@ def clean_cms(source: str) -> str:
 # --------------------------------------------------------------------------- #
 
 def annotate() -> None:
-    original = SITE.read_text(encoding="utf-8")
-    source = clean_cms(original)
-    _, nodes = cms.parse(source)
-
-    counters: dict[tuple[str, str], int] = {}
-    edits: list[tuple[int, int, str]] = []
-
-    def next_key(node, kind: str) -> str:
-        section = section_key(node)
-        pair = (section, kind)
-        counters[pair] = counters.get(pair, 0) + 1
-        return f"{section}.{kind}.{counters[pair]:02d}"
-
-    def wrap_text_chunks(node) -> None:
-        inner = source[node.inner_start:node.inner_end]
-        depth = 0
-        for match in re.finditer(r"<[^>]+>|[^<]+", inner):
-            token = match.group(0)
-            if token.startswith("<"):
-                tag = re.match(r"<\s*(/?)\s*([a-zA-Z0-9]+)", token)
-                if tag and tag.group(1):
-                    depth = max(0, depth - 1)
-                elif tag and tag.group(2).lower() not in cms.VOID \
-                        and not token.rstrip().endswith("/>"):
-                    depth += 1
-                continue
-            if depth != 0:
-                continue
-            core = token.strip()
-            if not core or len(core) < 2:
-                continue
-            if not re.search(r"[A-Za-z0-9]", core):
-                continue
-            start = node.inner_start + match.start()
-            end = node.inner_start + match.end()
-            lead = token[: len(token) - len(token.lstrip())]
-            trail = token[len(token.rstrip()):]
-            key = next_key(node, "text")
-            edits.append((
-                start, end,
-                f'{lead}<span data-cms="{key}">{core}</span>{trail}',
-            ))
-
-    def visit(node) -> None:
-        if node.tag in SKIP_TAGS:
-            return
-        if is_skipped(node):
-            return
-        inner = source[node.inner_start:node.inner_end]
-        if not cms.collapse(cms.text_of(inner)):
-            return
-
-        if node.tag in CONTAINER_TAGS or has_block_child(node):
-            for child in node.children:
-                visit(child)
-            return
-
-        if node.tag not in TEXT_TAGS:
-            for child in node.children:
-                visit(child)
-            return
-
-        if is_decorative_text(node, inner):
-            return
-
-        # Line breaks and the hero's .line spans carry layout. Split around
-        # them so a text edit can never remove a line break.
-        if re.search(r"<br\b", inner, re.I) or any(
-            "line" in child.classes() for child in node.children
-        ):
-            wrap_text_chunks(node)
-            for child in node.children:
-                if not protected_child(child):
-                    visit(child)
-            return
-
-        if any(protected_child(child) for child in node.children):
-            # Keep icons, arrows and counters intact: wrap only the words
-            # that sit directly inside this element, then walk its children.
-            wrap_text_chunks(node)
-            for child in node.children:
-                if not protected_child(child):
-                    visit(child)
-            return
-
-        # One element, one clean cell. Inline tags such as <em> and <br> are
-        # preserved because they are part of the value.
-        key = next_key(node, node.tag)
-        tag_end = node.start + 1 + len(node.tag)
-        edits.append((tag_end, tag_end, f' data-cms="{key}"'))
-
-    root, _ = cms.parse(source)
-    for child in root.children:
-        visit(child)
-
-
-    updated = cms.apply_edits(source, edits)
-    SITE.write_text(updated, encoding="utf-8")
-    total = len(re.findall(r'data-cms="', updated))
-    print(f"Annotated {total} pieces of copy in {SITE.relative_to(ROOT)}")
+    raise SystemExit(
+        "The demo pages are already annotated. Add data-cms keys by hand "
+        "to the page you are editing."
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -368,14 +281,22 @@ def read_body(source: str) -> list[dict[str, str]]:
 
 
 def collect_rows() -> list[dict[str, str]]:
-    source = SITE.read_text(encoding="utf-8")
-    rows = read_meta(source) + read_body(source)
-    seen = set()
-    for row in rows:
-        if row["key"] in seen:
-            raise SystemExit(f"Duplicate key in demo/index.html: {row['key']}")
-        seen.add(row["key"])
-    return rows
+    rows = read_meta(SITE.read_text(encoding="utf-8"))
+    seen: dict[str, dict[str, str]] = {}
+    for path in PAGES:
+        source = path.read_text(encoding="utf-8")
+        for row in read_body(source):
+            key = row["key"]
+            if key in seen:
+                # Shared header and footer keys repeat on every page. They must
+                # carry identical text, otherwise one page would drift.
+                if seen[key]["text"] != row["text"]:
+                    raise SystemExit(
+                        f"Duplicate key with different text in {path.name}: {key}"
+                    )
+                continue
+            seen[key] = row
+    return rows + list(seen.values())
 
 
 def write_csv(rows: list[dict[str, str]]) -> None:
@@ -588,13 +509,15 @@ def set_meta(source: str, key: str, value: str) -> str:
 
 def build() -> None:
     rows, source_kind = read_sheet()
-    source = SITE.read_text(encoding="utf-8")
-    _, nodes = cms.parse(source)
-    by_key = {}
-    for node in nodes:
-        key = node.attrs.get("data-cms")
-        if key:
-            by_key[key] = node
+    sources = {path: path.read_text(encoding="utf-8") for path in PAGES}
+
+    by_key: dict[str, list[tuple[Path, object]]] = {}
+    for path, source in sources.items():
+        _, nodes = cms.parse(source)
+        for node in nodes:
+            key = node.attrs.get("data-cms")
+            if key:
+                by_key.setdefault(key, []).append((path, node))
 
     sheet_keys = [row["key"] for row in rows]
     if len(sheet_keys) != len(set(sheet_keys)):
@@ -602,12 +525,14 @@ def build() -> None:
 
     missing = [key for key in sheet_keys if key not in by_key and not key.startswith("seo.")]
     if missing:
-        print("Keys in the sheet that no longer exist in demo/index.html:")
+        print("Keys in the sheet that no longer exist in the demo pages:")
         for key in missing[:12]:
             print("  -", key)
         raise SystemExit("Fix the sheet keys, or run export to rebuild it.")
 
-    edits = []
+    edits_by_page: dict[Path, list[tuple[int, int, str]]] = {
+        path: [] for path in PAGES
+    }
     meta_rows = []
     changed = 0
     for row in rows:
@@ -615,24 +540,29 @@ def build() -> None:
         if key.startswith("seo."):
             meta_rows.append(row)
             continue
-        node = by_key[key]
-        current = source[node.inner_start:node.inner_end]
-        if re.sub(r"\s+", " ", current).strip() != value.strip():
-            edits.append((node.inner_start, node.inner_end, value))
-            changed += 1
+        for path, node in by_key.get(key, []):
+            current = sources[path][node.inner_start:node.inner_end]
+            if re.sub(r"\s+", " ", current).strip() != value.strip():
+                edits_by_page[path].append(
+                    (node.inner_start, node.inner_end, value)
+                )
+                changed += 1
 
     # Body edits are below <head>, so they do not shift the head offsets used
     # by the meta update that follows.
-    if edits:
-        source = cms.apply_edits(source, edits)
+    for path, edits in edits_by_page.items():
+        if edits:
+            sources[path] = cms.apply_edits(sources[path], edits)
 
     for row in meta_rows:
-        updated = set_meta(source, row["key"], row["text"])
-        if updated != source:
-            source = updated
+        updated = set_meta(sources[SITE], row["key"], row["text"])
+        if updated != sources[SITE]:
+            sources[SITE] = updated
             changed += 1
 
-    SITE.write_text(source, encoding="utf-8")
+    for path, source in sources.items():
+        path.write_text(source, encoding="utf-8")
+
     if source_kind == "xlsx":
         # Keep the CSV in sync so the repo always has a readable diff.
         write_csv(rows)
@@ -640,13 +570,19 @@ def build() -> None:
     else:
         print(f"Applied {changed} change(s) from {SHEET_CSV.relative_to(ROOT)}")
     if changed == 0:
-        print("demo/index.html already matches the sheet.")
+        print("The demo pages already match the sheet.")
 
 
 def check() -> None:
-    source = SITE.read_text(encoding="utf-8")
-    _, nodes = cms.parse(source)
-    html_keys = {node.attrs["data-cms"] for node in nodes if node.attrs.get("data-cms")}
+    html_keys: set[str] = set()
+    for path in PAGES:
+        source = path.read_text(encoding="utf-8")
+        _, nodes = cms.parse(source)
+        html_keys.update(
+            node.attrs["data-cms"]
+            for node in nodes
+            if node.attrs.get("data-cms")
+        )
     try:
         sheet_rows, _ = read_sheet()
     except SystemExit as error:
@@ -654,7 +590,10 @@ def check() -> None:
     sheet_keys = {row["key"] for row in sheet_rows}
     only_html = sorted(html_keys - sheet_keys)
     only_sheet = sorted(key for key in sheet_keys - html_keys if not key.startswith("seo."))
-    print(f"demo/index.html keys: {len(html_keys)}   sheet keys: {len(sheet_keys)}")
+    print(
+        f"demo pages: {len(PAGES)}   site keys: {len(html_keys)}   "
+        f"sheet keys: {len(sheet_keys)}"
+    )
     if only_html:
         print("\nIn the site but missing from the sheet:")
         for key in only_html[:20]:
@@ -675,14 +614,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices=["annotate", "export", "build", "check"],
-        help="annotate: tag copy | export: write the sheet | "
-             "build: apply sheet edits | check: compare both",
+        choices=["export", "build", "check"],
+        help="export: write the sheet | build: apply sheet edits | "
+             "check: compare both",
     )
     args = parser.parse_args()
-    if args.command == "annotate":
-        annotate()
-    elif args.command == "export":
+    if args.command == "export":
         export_sheet()
     elif args.command == "build":
         build()

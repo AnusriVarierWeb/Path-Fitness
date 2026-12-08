@@ -17,8 +17,9 @@ const progressBar = document.getElementById('scroll-progress');
 
 const onScroll = () => {
   const y = window.scrollY;
-  header.classList.toggle('is-scrolled', y > 24);
+  header?.classList.toggle('is-scrolled', y > 24);
 
+  if (!progressBar) return;
   const doc = document.documentElement;
   const max = doc.scrollHeight - window.innerHeight;
   const pct = max > 0 ? Math.min(1, y / max) : 0;
@@ -28,12 +29,13 @@ window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 const closeNav = () => {
-  mainNav.classList.remove('is-open');
-  navToggle.setAttribute('aria-expanded', 'false');
-  navToggle.setAttribute('aria-label', 'Open menu');
+  mainNav?.classList.remove('is-open');
+  navToggle?.setAttribute('aria-expanded', 'false');
+  navToggle?.setAttribute('aria-label', 'Open menu');
 };
 
 navToggle?.addEventListener('click', () => {
+  if (!mainNav) return;
   const open = mainNav.classList.toggle('is-open');
   navToggle.setAttribute('aria-expanded', String(open));
   navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
@@ -53,44 +55,21 @@ window.addEventListener('resize', () => {
   if (window.innerWidth > 900) closeNav();
 });
 
-/* Active nav link while scrolling */
+/* Active nav link for the current page */
 const navLinks = [...(mainNav?.querySelectorAll('a') ?? [])];
-const navSections = navLinks
-  .map((link) => document.querySelector(link.getAttribute('href')))
-  .filter(Boolean);
-
-if ('IntersectionObserver' in window && navSections.length) {
-  const navObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        navLinks.forEach((link) =>
-          link.classList.toggle(
-            'is-active',
-            link.getAttribute('href') === `#${entry.target.id}`
-          )
-        );
-      });
-    },
-    { rootMargin: '-45% 0px -50% 0px' }
-  );
-  navSections.forEach((section) => navObserver.observe(section));
+const currentPage = document.body.dataset.page;
+if (currentPage) {
+  navLinks.forEach((link) => {
+    const href = (link.getAttribute('href') || '')
+      .split('/')
+      .pop()
+      .replace(/\.html$/, '');
+    const isCurrent = href === currentPage;
+    link.classList.toggle('is-active', isCurrent);
+    if (isCurrent) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 }
-
-// At the very bottom no section intersects the mid-viewport band, so pin the last link.
-const setActiveNav = (href) =>
-  navLinks.forEach((link) =>
-    link.classList.toggle('is-active', link.getAttribute('href') === href)
-  );
-
-window.addEventListener(
-  'scroll',
-  () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    if (max > 0 && max - window.scrollY < 80) setActiveNav('#visit');
-  },
-  { passive: true }
-);
 
 /* --------------------------------------------------------------------------
    Scroll reveal
@@ -190,6 +169,30 @@ tabs.forEach((tab) => {
     next.focus();
   });
 });
+
+/* --------------------------------------------------------------------------
+   Service filters
+   -------------------------------------------------------------------------- */
+const filterBar = document.querySelector('.filter-bar');
+if (filterBar) {
+  const filterButtons = [...filterBar.querySelectorAll('.filter-btn')];
+  const serviceCards = [...document.querySelectorAll('.service-grid .service-card')];
+
+  const applyFilter = (value) => {
+    filterButtons.forEach((button) => {
+      const active = button.dataset.filter === value;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    serviceCards.forEach((card) => {
+      card.hidden = value !== 'all' && card.dataset.category !== value;
+    });
+  };
+
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => applyFilter(button.dataset.filter));
+  });
+}
 
 /* --------------------------------------------------------------------------
    The PATH assessment
