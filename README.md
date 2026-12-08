@@ -16,18 +16,26 @@ Path-Fitness/
 │   ├── programs.html          # one-on-one and mini group comparison
 │   ├── assessment.html        # the 60-second quiz
 │   ├── team.html              # coaches, wider team and gallery
-│   └── visit.html             # address, form, map and FAQ
+│   ├── visit.html             # address, form, map and FAQ
+│   └── owner.html             # owner membership board (not linked in the nav)
 ├── content/
 │   ├── site-content.csv       # editable copy, one flat table (git-friendly)
-│   └── site-content.xlsx      # the same copy, one tab per topic
+│   ├── site-content.xlsx      # the same copy, one tab per topic
+│   ├── members.csv            # membership board data, flat backup
+│   └── members.xlsx           # membership board workbook, Members + Follow-ups
 ├── tools/
 │   ├── content.py             # export / build / check the content sheet
+│   ├── members.py             # rebuild the board seed from the member workbook
 │   └── cms.py                 # small HTML offset helper
 ├── assets/
 │   ├── css/
 │   │   ├── style.css          # demo design system + responsive layout
+│   │   ├── owner.css          # owner dashboard layout
 │   │   └── coming-soon.css    # opening soon page
-│   ├── js/main.js             # demo nav, quiz, tabs, form, lightbox
+│   ├── js/
+│   │   ├── main.js            # demo nav, quiz, tabs, form, lightbox
+│   │   ├── owner.js           # owner board: add, edit, follow-ups, CSV
+│   │   └── members-seed.js    # generated member seed for the board
 │   ├── img/                   # facility photos
 │   └── favicon.svg
 ├── robots.txt
@@ -56,6 +64,7 @@ The demo has one page per topic:
 - <http://localhost:4321/demo/assessment.html>
 - <http://localhost:4321/demo/team.html>
 - <http://localhost:4321/demo/visit.html>
+- <http://localhost:4321/demo/owner.html> for the owner membership board
 
 Opening `index.html` directly also works. Use the local server for the demo so page links and asset paths resolve like the live site.
 
@@ -66,6 +75,7 @@ The repository is public and GitHub Pages is enabled from `main` / root.
 - Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
 - Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
 - Multi-page demo: add `why.html`, `services.html`, `programs.html`, `assessment.html`, `team.html` or `visit.html` to the same path.
+- Owner board: <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>
 
 Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
@@ -84,10 +94,37 @@ The demo is a set of linked pages, not one long scroll. The opening soon page is
 | Service filters for strength, rehab, lifestyle and add-ons | `demo/services.html` |
 | Photo lightbox | `demo/team.html` |
 | FAQ accordion | `demo/visit.html` |
+| Membership board: add, edit, renew, follow-ups, CSV import/export | `demo/owner.html` |
 | Page transition, active nav, scroll progress, reveal animations, counters | all demo pages |
 | Floating WhatsApp + mobile action bar | site-wide |
 
-No data is stored or sent to a server. Every enquiry opens WhatsApp directly.
+The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board saves changes in the browser only (localStorage) in this version.
+
+## Owner dashboard (membership board)
+
+Open <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>, or `/demo/owner.html` locally. The page is `noindex` and is not in the site navigation.
+
+What it does:
+
+- Reads 39 members from `assets/js/members-seed.js`, generated from `content/members.xlsx`.
+- Shows totals, active, expiring soon, expired, follow-ups due and monthly fees.
+- Filters by status, follow-up due date, search and sort.
+- Add, edit, renew, delete and log a follow-up for each member.
+- Export the board to CSV and import a CSV back. A partial CSV only overwrites the columns it contains.
+
+**Where changes live.** This version has no server. Every change is saved in that browser's `localStorage`, so the board is private to the device but does not sync. The yellow banner on the page says this. Use **Export CSV** before clearing browser data.
+
+**Edit the member list.** Edit `content/members.xlsx` (the `Members` tab), then run:
+
+```bash
+python3 tools/members.py build
+```
+
+That rewrites both `content/members.csv` and `assets/js/members-seed.js`. The `Follow-ups` tab is a place to keep notes in the workbook; the browser board keeps its own follow-up history.
+
+**Privacy.** The seed file is served publicly with the demo site. Real names and mobile numbers can be downloaded by anyone who finds the file. Keep that in mind before sharing the URL widely. A passcode gate or an Apps Script backend is the next step if the board becomes the real record.
+
+**Password or Google Sheets sync (not built yet).** A static GitHub Pages site cannot safely write to a private Google Sheet from the browser. The clean upgrade is a small Google Apps Script Web App holding the sheet ID and an owner passcode, with the board calling it for list, add and follow-up actions. That keeps the workbook private and syncs across devices.
 
 ## Edit the copy with the spreadsheet
 

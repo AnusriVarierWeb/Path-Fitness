@@ -141,3 +141,22 @@ The token needs **Contents: Read and write** because GitHub maps `repository_dis
 - A CSV cannot hold tabs. Use the XLSX for the topic tabs, or use the Google Sheet directly.
 - To change the WhatsApp number, address, images or quiz questions, edit the files listed in `README.md`.
 - If you outgrow the spreadsheet, the same build command works with any source that produces `content/site-content.csv`.
+
+## Owner membership board
+
+The owner board at `demo/owner.html` is separate from the content sheet. It reads `assets/js/members-seed.js`, which is generated from `content/members.xlsx`.
+
+To change the member list:
+
+1. Edit the `Members` tab in `content/members.xlsx`. Keep the `Member ID` column unique and do not rename the headers.
+2. Run:
+
+   ```bash
+   python3 tools/members.py build
+   ```
+
+3. Commit `content/members.csv`, `assets/js/members-seed.js` and any workbook change you want in the repository.
+
+The board saves adds, edits and follow-ups in the browser's `localStorage`, so changes on one device do not reach another device yet. Use **Export CSV** to keep a backup, and **Import CSV** to load it back.
+
+The board is `noindex` but the seed file is public. If the member list becomes the real record, put it behind a passcode or move it to a Google Apps Script Web App. The script would hold the sheet ID and passcode, read and write the `Members` and `Follow-ups` tabs, and the page would call it instead of `localStorage`.

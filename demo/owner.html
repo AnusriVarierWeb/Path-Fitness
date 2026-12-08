@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Owner dashboard | PATH Fitness and Rehab</title>
+<meta name="description" content="Private PATH membership board for the owner. Track members, fees, renewals and follow-ups." />
+<meta name="theme-color" content="#0E0D0B" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/css/style.css" />
+<link rel="stylesheet" href="../assets/css/owner.css" />
+</head>
+<body class="owner-page">
+<a class="owner-skip" href="#owner-main">Skip to the board</a>
+
+<header class="owner-topbar">
+  <a class="owner-logo" href="index.html" aria-label="PATH Fitness and Rehab home">
+    <span class="owner-logo-mark">PATH</span>
+    <span class="owner-logo-sub">Owner dashboard</span>
+  </a>
+  <div class="owner-top-actions">
+    <span class="owner-today" id="owner-today"></span>
+    <a class="owner-link" href="index.html">View site</a>
+    <button type="button" class="owner-btn owner-btn-amber" id="add-member-btn">Add member</button>
+  </div>
+</header>
+
+<main class="owner-main" id="owner-main">
+  <div class="owner-banner" role="status">
+    <span>
+      <strong>Demo mode.</strong> Changes save in this browser only. Connect the Google Sheet to sync across devices.
+    </span>
+    <button type="button" class="owner-link" id="reset-demo-btn">Reset demo data</button>
+  </div>
+
+  <section class="owner-stats" aria-label="Membership summary">
+    <article class="owner-stat">
+      <span class="owner-stat-label">Total members</span>
+      <strong id="stat-total">0</strong>
+      <span class="owner-stat-note">All records on the board</span>
+    </article>
+    <article class="owner-stat">
+      <span class="owner-stat-label">Active</span>
+      <strong id="stat-active">0</strong>
+      <span class="owner-stat-note">More than 14 days left</span>
+    </article>
+    <article class="owner-stat">
+      <span class="owner-stat-label">Expiring soon</span>
+      <strong id="stat-expiring">0</strong>
+      <span class="owner-stat-note">Due in the next 14 days</span>
+    </article>
+    <article class="owner-stat">
+      <span class="owner-stat-label">Expired</span>
+      <strong id="stat-expired">0</strong>
+      <span class="owner-stat-note">Past the expiry date</span>
+    </article>
+    <article class="owner-stat owner-stat-due">
+      <span class="owner-stat-label">Follow-ups due</span>
+      <strong id="stat-due">0</strong>
+      <span class="owner-stat-note">Today or overdue</span>
+    </article>
+    <article class="owner-stat">
+      <span class="owner-stat-label">Monthly fees</span>
+      <strong id="stat-fees">₹0</strong>
+      <span class="owner-stat-note">Total across all members</span>
+    </article>
+  </section>
+
+  <section class="owner-tools" aria-label="Filter, search and sort members">
+    <div class="owner-tabs" role="tablist" aria-label="Filter by status">
+      <button type="button" class="owner-tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+      <button type="button" class="owner-tab" data-filter="new" role="tab" aria-selected="false">New</button>
+      <button type="button" class="owner-tab" data-filter="Active" role="tab" aria-selected="false">Active</button>
+      <button type="button" class="owner-tab" data-filter="Expiring Soon" role="tab" aria-selected="false">Expiring</button>
+      <button type="button" class="owner-tab" data-filter="Expired" role="tab" aria-selected="false">Expired</button>
+      <button type="button" class="owner-tab" data-filter="due" role="tab" aria-selected="false">Follow-ups due</button>
+    </div>
+    <div class="owner-search">
+      <label class="owner-sr-only" for="owner-search">Search members</label>
+      <input id="owner-search" type="search" placeholder="Search name, mobile, coach or note" autocomplete="off" />
+    </div>
+    <label class="owner-select">
+      <span class="owner-sr-only">Sort members</span>
+      <select id="owner-sort">
+        <option value="name">Name A to Z</option>
+        <option value="expiry">Expiry soonest</option>
+        <option value="fee">Fee high to low</option>
+        <option value="recent">Newest ID</option>
+      </select>
+    </label>
+    <div class="owner-file-tools">
+      <button type="button" class="owner-btn" id="export-btn">Export CSV</button>
+      <label class="owner-btn" for="import-input">Import CSV</label>
+      <input id="import-input" type="file" accept=".csv,text/csv" hidden />
+    </div>
+  </section>
+
+  <section class="owner-board" id="owner-board" aria-live="polite" aria-label="Membership board"></section>
+</main>
+
+<div class="owner-modal" id="member-modal" hidden>
+  <div class="owner-modal-card" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
+    <div class="owner-modal-head">
+      <h2 id="member-modal-title">Add member</h2>
+      <button type="button" class="owner-icon-btn" data-close="member-modal" aria-label="Close">×</button>
+    </div>
+    <form id="member-form" novalidate>
+      <div class="owner-form-grid">
+        <label class="owner-field owner-field-wide"><span>Name *</span><input name="name" required autocomplete="off" /></label>
+        <label class="owner-field"><span>Mobile</span><input name="mobile" inputmode="tel" autocomplete="off" /></label>
+        <label class="owner-field"><span>Email</span><input name="email" type="email" autocomplete="off" /></label>
+        <label class="owner-field"><span>Membership type</span>
+          <select name="type">
+            <option>Mini Group</option>
+            <option>Personal Trainer</option>
+            <option>Freelance</option>
+            <option>Athletics</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label class="owner-field"><span>Coach</span><input name="coach" autocomplete="off" /></label>
+        <label class="owner-field"><span>Status</span>
+          <select name="status">
+            <option>Lead</option>
+            <option>Trial</option>
+            <option>Active</option>
+            <option>Paused</option>
+            <option>Expired</option>
+          </select>
+        </label>
+        <label class="owner-field"><span>Join date</span><input name="joinDate" type="date" /></label>
+        <label class="owner-field"><span>Expiry date</span><input name="expiryDate" type="date" /></label>
+        <label class="owner-field"><span>Monthly fee</span><input name="fee" type="number" min="0" step="1" /></label>
+        <label class="owner-field"><span>Amount paid</span><input name="paid" type="number" min="0" step="1" /></label>
+        <label class="owner-field"><span>Next follow-up</span><input name="nextFollowUp" type="date" /></label>
+        <label class="owner-field owner-field-wide"><span>Notes</span><textarea name="notes" rows="3" placeholder="Injuries, goals, plan details"></textarea></label>
+      </div>
+      <p class="owner-form-error" id="member-form-error" hidden></p>
+      <div class="owner-modal-actions">
+        <button type="button" class="owner-btn" data-close="member-modal">Cancel</button>
+        <button type="submit" class="owner-btn owner-btn-amber" id="member-save-btn">Add to board</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="owner-modal" id="followup-modal" hidden>
+  <div class="owner-modal-card" role="dialog" aria-modal="true" aria-labelledby="followup-modal-title">
+    <div class="owner-modal-head">
+      <h2 id="followup-modal-title">Log a follow-up</h2>
+      <button type="button" class="owner-icon-btn" data-close="followup-modal" aria-label="Close">×</button>
+    </div>
+    <div class="owner-followup-member" id="followup-member"></div>
+    <form id="followup-form">
+      <label class="owner-field"><span>What happened</span><textarea name="note" rows="3" placeholder="Called, messaged, met in person..."></textarea></label>
+      <label class="owner-field"><span>Next follow-up</span><input name="nextFollowUp" type="date" /></label>
+      <div class="owner-modal-actions">
+        <button type="button" class="owner-btn" data-close="followup-modal">Cancel</button>
+        <button type="submit" class="owner-btn owner-btn-amber">Save follow-up</button>
+      </div>
+    </form>
+    <div class="owner-history">
+      <h3>History</h3>
+      <div id="followup-history"></div>
+    </div>
+  </div>
+</div>
+
+<div class="owner-toast" id="owner-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../assets/js/members-seed.js"></script>
+<script src="../assets/js/owner.js"></script>
+</body>
+</html>
