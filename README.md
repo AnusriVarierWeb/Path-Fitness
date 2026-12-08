@@ -35,11 +35,17 @@ Path-Fitness/
 │   ├── js/
 │   │   ├── main.js            # demo nav, quiz, tabs, form, lightbox
 │   │   ├── owner.js           # owner board: add, edit, follow-ups, CSV
-│   │   └── members-seed.js    # generated member seed for the board
+│   │   ├── owner-config.js    # Worker URL, empty for local mode
+│   │   └── members-seed.js    # generated member seed for local mode
 │   ├── img/                   # facility photos
 │   └── favicon.svg
+├── cloudflare/
+│   ├── worker.js              # passcode API for the Google Sheet
+│   └── wrangler.toml          # optional Wrangler config
 ├── robots.txt
 ├── sitemap.xml
+├── CMS-SETUP.md
+├── CLOUDFLARE-SETUP.md        # Worker and Google service account steps
 └── README.md
 ```
 
@@ -79,6 +85,8 @@ The repository is public and GitHub Pages is enabled from `main` / root.
 
 Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
+The owner board's API runs separately on Cloudflare. See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). The static site stays on GitHub Pages; only the passcode and Google Sheets calls go through the Worker.
+
 **Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in every page under `demo/`, plus `index.html`, `sitemap.xml` and `robots.txt`.
 
 ## What's interactive
@@ -98,7 +106,7 @@ The demo is a set of linked pages, not one long scroll. The opening soon page is
 | Page transition, active nav, scroll progress, reveal animations, counters | all demo pages |
 | Floating WhatsApp + mobile action bar | site-wide |
 
-The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board saves changes in the browser only (localStorage) in this version.
+The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board saves in the browser when it runs standalone, or in the Google Sheet when the Cloudflare Worker is connected.
 
 ## Owner dashboard (membership board)
 
@@ -106,25 +114,34 @@ Open <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>, or `/demo
 
 What it does:
 
-- Reads 39 members from `assets/js/members-seed.js`, generated from `content/members.xlsx`.
+- Reads 39 members from the Google Sheet, or from `assets/js/members-seed.js` in local mode.
 - Shows totals, active, expiring soon, expired, follow-ups due and monthly fees.
 - Filters by status, follow-up due date, search and sort.
 - Add, edit, renew, delete and log a follow-up for each member.
 - Export the board to CSV and import a CSV back. A partial CSV only overwrites the columns it contains.
 
-**Where changes live.** This version has no server. Every change is saved in that browser's `localStorage`, so the board is private to the device but does not sync. The yellow banner on the page says this. Use **Export CSV** before clearing browser data.
+The board has two modes:
 
-**Edit the member list.** Edit `content/members.xlsx` (the `Members` tab), then run:
+| Mode | How it works | When to use |
+| --- | --- | --- |
+| Local demo | `assets/js/owner-config.js` is empty. Changes save in that browser's `localStorage`. | Previewing the board without a backend. |
+| Cloudflare | The config file points at a Worker. The board asks for the owner passcode, then reads and writes the Google Sheet. | The real membership record, synced across devices. |
+
+**Connect the Google Sheet.** Follow [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). In short: convert the workbook to a native Google Sheet, create a Google service account and share the sheet with it, deploy `cloudflare/worker.js` on Cloudflare, add the sheet ID, passcode and service account key as Worker secrets, then put the Worker URL in `assets/js/owner-config.js`.
+
+Once connected, the passcode stays in the tab for the session. **Lock board** clears it. The Worker keeps the service account key and talks to Google, so no key is exposed in the browser. See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md) for the full steps, security notes and troubleshooting.
+
+**Where changes live.** In local mode every change is saved in that browser's `localStorage`, so the board is private to the device but does not sync. In connected mode every change is written to the Google Sheet. Use **Export CSV** before big changes in either mode.
+
+**Edit the member list.** In connected mode, edit the Google Sheet directly or use the board. To refresh the local seed used by local mode, edit `content/members.xlsx` (the `Members` tab), then run:
 
 ```bash
 python3 tools/members.py build
 ```
 
-That rewrites both `content/members.csv` and `assets/js/members-seed.js`. The `Follow-ups` tab is a place to keep notes in the workbook; the browser board keeps its own follow-up history.
+That rewrites both `content/members.csv` and `assets/js/members-seed.js`. The `Follow-ups` tab is a place to keep notes in the workbook; the connected board keeps follow-up history in the sheet.
 
-**Privacy.** The seed file is served publicly with the demo site. Real names and mobile numbers can be downloaded by anyone who finds the file. Keep that in mind before sharing the URL widely. A passcode gate or an Apps Script backend is the next step if the board becomes the real record.
-
-**Password or Google Sheets sync (not built yet).** A static GitHub Pages site cannot safely write to a private Google Sheet from the browser. The clean upgrade is a small Google Apps Script Web App holding the sheet ID and an owner passcode, with the board calling it for list, add and follow-up actions. That keeps the workbook private and syncs across devices.
+**Privacy.** In local mode the seed file is served publicly with the demo site, so real names and mobile numbers can be downloaded by anyone who finds the file. The connected mode avoids that: the sheet stays private and the browser only receives data after the passcode is entered.
 
 ## Edit the copy with the spreadsheet
 

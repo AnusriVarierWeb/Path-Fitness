@@ -610,6 +610,25 @@
 .history-list span { font-size: 0.66rem; font-weight: 700; color: var(--amber-deep); }
 .owner-empty { margin: 0; font-size: 0.78rem; color: var(--muted); }
 
+/* ---------- Login ---------- */
+.owner-login-card { width: min(430px, 100%); }
+.owner-login-copy {
+  margin: 0 0 16px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.owner-login-card .owner-field input { font-size: 1rem; letter-spacing: 0.12em; }
+.owner-login-note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.owner-btn[disabled] { opacity: 0.6; cursor: progress; }
+
 /* ---------- Toast ---------- */
 .owner-toast {
   position: fixed;

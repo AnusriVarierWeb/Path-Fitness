@@ -1,0 +1,19 @@
+# Cloudflare Worker configuration for the PATH membership board.
+# The dashboard route needs no file: paste worker.js into the Worker editor.
+# Use this file if you deploy with Wrangler instead.
+
+name = "path-members"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+MEMBERS_TAB = "Members"
+FOLLOWUPS_TAB = "Follow-ups"
+ALLOWED_ORIGINS = "https://anusrivarierweb.github.io,http://localhost:4321,http://localhost:8817"
+
+# Set the secrets from the cloudflare folder:
+#   npx wrangler secret put SHEET_ID
+#   npx wrangler secret put OWNER_PASSCODE
+#   npx wrangler secret put GOOGLE_CLIENT_EMAIL
+#   npx wrangler secret put GOOGLE_PRIVATE_KEY
+#   npx wrangler deploy

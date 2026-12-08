@@ -1,14 +1,20 @@
 /* ==========================================================================
    PATH owner dashboard
-   Local demo data layer. Members are seeded from members-seed.js and saved in
-   localStorage. The same shape is ready for the Google Sheets connection.
+   Local demo mode reads members-seed.js and saves in localStorage. When
+   owner-config.js sets PATH_OWNER_API, the board signs in with the owner
+   passcode and reads and writes the Google Sheet through a Cloudflare Worker.
    ========================================================================== */
 
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'pathfitness.members.v1';
+  var PASS_KEY = 'pathfitness.passcode';
   var SEED = Array.isArray(window.PATH_MEMBERS_SEED) ? window.PATH_MEMBERS_SEED : [];
+  var API = String(window.PATH_OWNER_API || '').replace(/\/+$/, '');
+  var remote = !!API;
+  var passcode = '';
+  var remoteReady = false;
 
   var COLUMNS = [
     { key: 'lead', label: 'New & trials', statuses: ['Lead', 'Trial'], always: true },
@@ -171,7 +177,7 @@
     }
   }
 
-  function loadMembers() {
+  function loadLocalMembers() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -184,6 +190,174 @@
     var seeded = SEED.map(normalise);
     saveMembers(seeded);
     return seeded;
+  }
+
+  /* ---------- Cloudflare Worker API ---------- */
+
+  function apiRequest(path, options) {
+    options = options || {};
+    var headers = Object.assign({
+      'Content-Type': 'application/json',
+      'X-Path-Key': passcode
+    }, options.headers || {});
+
+    return fetch(API + path, Object.assign({}, options, { headers: headers }))
+      .then(function (response) {
+        return response.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (error) { /* keep the text */ }
+          if (!response.ok) {
+            var message = (data && data.error) || ('Request failed (' + response.status + ').');
+            var error = new Error(message);
+            error.status = response.status;
+            throw error;
+          }
+          return data || {};
+        });
+      }, function () {
+        var error = new Error('Could not reach the Cloudflare Worker. Check the URL and your connection.');
+        error.status = 0;
+        throw error;
+      });
+  }
+
+  async function refreshRemote() {
+    var data = await apiRequest('/members', { method: 'GET' });
+    var list = Array.isArray(data.members) ? data.members : [];
+    members = list.map(normalise);
+    remoteReady = true;
+    updateModeUI();
+    render();
+    return members;
+  }
+
+  function showBoardMessage(message) {
+    var board = $('#owner-board');
+    if (board) board.innerHTML = '<p class="owner-no-results">' + esc(message) + '</p>';
+  }
+
+  function readPasscode() {
+    try { return sessionStorage.getItem(PASS_KEY) || ''; } catch (error) { return ''; }
+  }
+
+  function storePasscode(value) {
+    try {
+      if (value) sessionStorage.setItem(PASS_KEY, value);
+      else sessionStorage.removeItem(PASS_KEY);
+    } catch (error) { /* Private mode: keep the passcode in memory. */ }
+  }
+
+  function updateModeUI() {
+    var text = $('#mode-text');
+    var button = $('#reset-demo-btn');
+    if (!text || !button) return;
+
+    if (!remote) {
+      text.innerHTML = '<strong>Demo mode.</strong> Changes save in this browser only. Connect the Google Sheet to sync across devices.';
+      button.textContent = 'Reset demo data';
+      button.hidden = false;
+      return;
+    }
+
+    if (remoteReady) {
+      text.innerHTML = '<strong>Connected.</strong> Changes save to the Google Sheet for everyone with the passcode.';
+      button.textContent = 'Lock board';
+    } else {
+      text.innerHTML = '<strong>Owner board.</strong> Sign in with the passcode to load the Google Sheet.';
+      button.textContent = 'Sign in';
+    }
+    button.hidden = false;
+  }
+
+  function openLogin(message) {
+    var form = $('#login-form');
+    if (!form) return;
+    var error = $('#login-error');
+    if (message) {
+      error.textContent = message;
+      error.hidden = false;
+    } else {
+      error.hidden = true;
+    }
+    form.elements.passcode.value = '';
+    openModal('login-modal');
+  }
+
+  async function unlockWith(value) {
+    var button = $('#login-btn');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Checking...';
+    }
+    passcode = value;
+    try {
+      await refreshRemote();
+      storePasscode(value);
+      closeModal('login-modal');
+      return true;
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Open board';
+      }
+    }
+  }
+
+  async function startRemote() {
+    updateModeUI();
+    showBoardMessage('Loading members from Google Sheets...');
+
+    var saved = readPasscode();
+    if (saved) {
+      try {
+        await unlockWith(saved);
+        return;
+      } catch (error) {
+        passcode = '';
+        storePasscode('');
+        if (error.status !== 401) {
+          openLogin(error.message || 'Could not connect to the Worker.');
+          return;
+        }
+      }
+    }
+    openLogin('');
+  }
+
+  async function onSubmitLogin(event) {
+    event.preventDefault();
+    var value = clean(new FormData(event.currentTarget).get('passcode'));
+    var error = $('#login-error');
+
+    if (!value) {
+      error.textContent = 'Enter the passcode.';
+      error.hidden = false;
+      return;
+    }
+
+    try {
+      await unlockWith(value);
+      toast('Board unlocked.');
+    } catch (err) {
+      passcode = '';
+      storePasscode('');
+      error.textContent = err.status === 401
+        ? 'That passcode is not correct.'
+        : (err.message || 'Could not connect to the Worker.');
+      error.hidden = false;
+      $('#login-form').elements.passcode.focus();
+    }
+  }
+
+  function lockBoard() {
+    passcode = '';
+    remoteReady = false;
+    storePasscode('');
+    members = [];
+    render();
+    showBoardMessage('Locked. Enter the passcode to load the board.');
+    updateModeUI();
+    openLogin('');
   }
 
   /* ---------- Formatting ---------- */
@@ -335,6 +509,7 @@
   }
 
   function closeModal(id) {
+    if (id === 'login-modal' && remote && !remoteReady) return;
     var el = document.getElementById(id);
     if (el) el.hidden = true;
     if (!$$('.owner-modal:not([hidden])').length) {
@@ -386,7 +561,7 @@
     openModal('member-modal');
   }
 
-  function onSubmitMember(event) {
+  async function onSubmitMember(event) {
     event.preventDefault();
     var form = event.currentTarget;
     var data = new FormData(form);
@@ -415,6 +590,33 @@
       nextFollowUp: data.get('nextFollowUp') || null,
       notes: clean(data.get('notes'))
     };
+
+    if (remote) {
+      var button = $('#member-save-btn');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Saving...';
+      }
+      try {
+        if (editingId == null) {
+          await apiRequest('/members', { method: 'POST', body: JSON.stringify(payload) });
+        } else {
+          await apiRequest('/members/' + editingId, { method: 'PATCH', body: JSON.stringify(payload) });
+        }
+        await refreshRemote();
+        closeModal('member-modal');
+        toast(name + (editingId == null ? ' added to the sheet.' : ' updated.'));
+      } catch (err) {
+        error.textContent = err.message || 'Could not save to the Google Sheet.';
+        error.hidden = false;
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.textContent = editingId == null ? 'Add to board' : 'Save changes';
+        }
+      }
+      return;
+    }
 
     if (editingId == null) {
       var id = members.reduce(function (max, m) { return Math.max(max, m.id); }, 0) + 1;
@@ -451,7 +653,7 @@
     }).join('') + '</ol>';
   }
 
-  function openFollowup(id) {
+  async function openFollowup(id) {
     var m = members.find(function (x) { return x.id === id; });
     if (!m) return;
     followupId = id;
@@ -461,17 +663,59 @@
     var form = $('#followup-form');
     form.reset();
     form.elements.nextFollowUp.value = addDays(localISO(), 7);
+
+    if (remote) {
+      $('#followup-history').innerHTML = '<p class="owner-empty">Loading history...</p>';
+      openModal('followup-modal');
+      try {
+        var data = await apiRequest('/followups?memberId=' + encodeURIComponent(id), { method: 'GET' });
+        m.followUps = (data.followups || []).map(function (f) {
+          return { date: f.date, note: f.note, nextFollowUp: f.nextFollowUp };
+        });
+      } catch (error) {
+        $('#followup-history').innerHTML = '<p class="owner-empty">' + esc(error.message || 'Could not load history.') + '</p>';
+        return;
+      }
+      renderHistory(m);
+      return;
+    }
+
     renderHistory(m);
     openModal('followup-modal');
   }
 
-  function onSubmitFollowup(event) {
+  async function onSubmitFollowup(event) {
     event.preventDefault();
     var m = members.find(function (x) { return x.id === followupId; });
     if (!m) return;
     var data = new FormData(event.currentTarget);
     var note = clean(data.get('note')) || 'Followed up';
     var next = data.get('nextFollowUp') || null;
+
+    if (remote) {
+      var button = event.currentTarget.querySelector('button[type="submit"]');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Saving...';
+      }
+      try {
+        await apiRequest('/followups', {
+          method: 'POST',
+          body: JSON.stringify({ memberId: followupId, note: note, nextFollowUp: next })
+        });
+        await refreshRemote();
+        closeModal('followup-modal');
+        toast('Follow-up saved for ' + m.name + '.');
+      } catch (error) {
+        toast(error.message || 'Could not save the follow-up.');
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'Save follow-up';
+        }
+      }
+      return;
+    }
 
     m.followUps = m.followUps || [];
     m.followUps.unshift({ date: localISO(), note: note, nextFollowUp: next });
@@ -484,11 +728,35 @@
     toast('Follow-up saved for ' + m.name + '.');
   }
 
-  function renewMember(id) {
+  async function renewMember(id) {
     var m = members.find(function (x) { return x.id === id; });
     if (!m) return;
     var base = m.expiryDate && m.expiryDate > localISO() ? m.expiryDate : localISO();
-    m.expiryDate = addMonths(base, 1);
+    var newExpiry = addMonths(base, 1);
+
+    if (remote) {
+      try {
+        await apiRequest('/members/' + id, {
+          method: 'PATCH',
+          body: JSON.stringify({ expiryDate: newExpiry, status: 'Active', renewal: 'Renewed' })
+        });
+        await apiRequest('/followups', {
+          method: 'POST',
+          body: JSON.stringify({
+            memberId: id,
+            note: 'Renewed for one month. New expiry ' + formatDate(newExpiry) + '.',
+            nextFollowUp: m.nextFollowUp || null
+          })
+        });
+        await refreshRemote();
+        toast(m.name + ' renewed to ' + formatDate(newExpiry) + '.');
+      } catch (error) {
+        toast(error.message || 'Could not renew this member.');
+      }
+      return;
+    }
+
+    m.expiryDate = newExpiry;
     m.status = 'Active';
     m.renewal = 'Renewed';
     m.followUps = m.followUps || [];
@@ -502,9 +770,22 @@
     toast(m.name + ' renewed to ' + formatDate(m.expiryDate) + '.');
   }
 
-  function deleteMember(id) {
+  async function deleteMember(id) {
     var m = members.find(function (x) { return x.id === id; });
     if (!m) return;
+
+    if (remote) {
+      if (!window.confirm('Remove ' + m.name + ' from the Google Sheet?')) return;
+      try {
+        await apiRequest('/members/' + id, { method: 'DELETE' });
+        await refreshRemote();
+        toast(m.name + ' removed.');
+      } catch (error) {
+        toast(error.message || 'Could not remove this member.');
+      }
+      return;
+    }
+
     if (!window.confirm('Remove ' + m.name + ' from the board? This only affects this browser demo.')) return;
     members = members.filter(function (x) { return x.id !== id; });
     saveMembers(members);
@@ -574,7 +855,7 @@
     return rows;
   }
 
-  function importCsv(text) {
+  async function importCsv(text) {
     var rows = parseCsv(String(text).replace(/^\ufeff/, ''));
     if (rows.length < 2) { toast('That CSV has no member rows.'); return; }
 
@@ -597,8 +878,7 @@
     var present = {};
     keys.forEach(function (key) { if (key) present[key] = true; });
 
-    var added = 0;
-    var updated = 0;
+    var records = [];
     rows.slice(1).forEach(function (cells) {
       if (!cells.some(function (c) { return String(c).trim(); })) return;
       var obj = {};
@@ -607,38 +887,75 @@
       });
       if (!obj.name) return;
 
-      var id = obj.id ? Number(obj.id) : null;
-      var payload = {
-        name: obj.name,
-        mobile: obj.mobile || '',
-        email: obj.email || '',
-        type: obj.type || '',
-        coach: obj.coach || '',
-        status: obj.status || 'Active',
-        joinDate: normaliseDate(obj.joinDate),
-        expiryDate: normaliseDate(obj.expiryDate),
-        fee: numberOrNull(obj.fee),
-        paid: numberOrNull(obj.paid),
-        balance: numberOrNull(obj.balance),
-        renewal: obj.renewal || '',
-        payment: obj.payment || '',
-        lastVisit: normaliseDate(obj.lastVisit),
-        notes: obj.notes || '',
-        nextFollowUp: normaliseDate(obj.nextFollowUp),
-        lastContact: normaliseDate(obj.lastContact)
-      };
+      records.push({
+        id: obj.id ? Number(obj.id) : null,
+        payload: {
+          name: obj.name,
+          mobile: obj.mobile || '',
+          email: obj.email || '',
+          type: obj.type || '',
+          coach: obj.coach || '',
+          status: obj.status || 'Active',
+          joinDate: normaliseDate(obj.joinDate),
+          expiryDate: normaliseDate(obj.expiryDate),
+          fee: numberOrNull(obj.fee),
+          paid: numberOrNull(obj.paid),
+          balance: numberOrNull(obj.balance),
+          renewal: obj.renewal || '',
+          payment: obj.payment || '',
+          lastVisit: normaliseDate(obj.lastVisit),
+          notes: obj.notes || '',
+          nextFollowUp: normaliseDate(obj.nextFollowUp),
+          lastContact: normaliseDate(obj.lastContact)
+        }
+      });
+    });
 
-      var existing = id ? members.find(function (m) { return m.id === id; }) : null;
+    if (!records.length) { toast('That CSV has no member rows.'); return; }
+
+    var added = 0;
+    var updated = 0;
+
+    if (remote) {
+      for (var index = 0; index < records.length; index += 1) {
+        var record = records[index];
+        var body = {};
+        Object.keys(record.payload).forEach(function (key) {
+          if (present[key]) body[key] = record.payload[key];
+        });
+
+        try {
+          if (record.id && members.some(function (m) { return m.id === record.id; })) {
+            await apiRequest('/members/' + record.id, { method: 'PATCH', body: JSON.stringify(body) });
+            updated += 1;
+          } else {
+            await apiRequest('/members', { method: 'POST', body: JSON.stringify(body) });
+            added += 1;
+          }
+        } catch (error) {
+          try { await refreshRemote(); } catch (refreshError) { /* keep the message */ }
+          toast('Import stopped: ' + (error.message || 'request failed') + '. ' + added + ' added, ' + updated + ' updated so far.');
+          return;
+        }
+      }
+
+      await refreshRemote();
+      toast('Imported ' + added + ' new and updated ' + updated + ' member' + (updated === 1 ? '' : 's') + '.');
+      return;
+    }
+
+    records.forEach(function (item) {
+      var existing = item.id ? members.find(function (m) { return m.id === item.id; }) : null;
       if (existing) {
-        Object.keys(payload).forEach(function (key) {
-          if (present[key]) existing[key] = payload[key];
+        Object.keys(item.payload).forEach(function (key) {
+          if (present[key]) existing[key] = item.payload[key];
         });
         updated += 1;
       } else {
-        var newId = id && !members.some(function (m) { return m.id === id; })
-          ? id
+        var newId = item.id && !members.some(function (m) { return m.id === item.id; })
+          ? item.id
           : members.reduce(function (max, m) { return Math.max(max, m.id); }, 0) + 1;
-        members.push(normalise(Object.assign({ id: newId, followUps: [] }, payload)));
+        members.push(normalise(Object.assign({ id: newId, followUps: [] }, item.payload)));
         added += 1;
       }
     });
@@ -650,7 +967,7 @@
 
   /* ---------- Wiring ---------- */
 
-  function init() {
+  async function init() {
     var today = $('#owner-today');
     if (today) {
       today.textContent = new Date().toLocaleDateString('en-IN', {
@@ -658,8 +975,13 @@
       });
     }
 
-    members = loadMembers();
-    render();
+    if (remote) {
+      showBoardMessage('Loading members from Google Sheets...');
+    } else {
+      members = loadLocalMembers();
+      render();
+    }
+    updateModeUI();
 
     $('#add-member-btn').addEventListener('click', function () { openMember(null); });
 
@@ -698,6 +1020,7 @@
 
     $('#member-form').addEventListener('submit', onSubmitMember);
     $('#followup-form').addEventListener('submit', onSubmitFollowup);
+    $('#login-form').addEventListener('submit', onSubmitLogin);
     $('#export-btn').addEventListener('click', exportCsv);
 
     $('#import-input').addEventListener('change', function (event) {
@@ -708,9 +1031,14 @@
     });
 
     $('#reset-demo-btn').addEventListener('click', function () {
+      if (remote) {
+        if (!remoteReady) { openLogin(''); return; }
+        lockBoard();
+        return;
+      }
       if (!window.confirm('Reset the board to the original 39 members? This clears local changes.')) return;
       try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
-      members = loadMembers();
+      members = loadLocalMembers();
       render();
       toast('Demo data reset to the sheet.');
     });
@@ -744,10 +1072,12 @@
         }
       }
     });
+
+    if (remote) await startRemote();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', function () { init(); });
   } else {
     init();
   }

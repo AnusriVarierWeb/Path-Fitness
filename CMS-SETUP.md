@@ -159,4 +159,4 @@ To change the member list:
 
 The board saves adds, edits and follow-ups in the browser's `localStorage`, so changes on one device do not reach another device yet. Use **Export CSV** to keep a backup, and **Import CSV** to load it back.
 
-The board is `noindex` but the seed file is public. If the member list becomes the real record, put it behind a passcode or move it to a Google Apps Script Web App. The script would hold the sheet ID and passcode, read and write the `Members` and `Follow-ups` tabs, and the page would call it instead of `localStorage`.
+The board is `noindex` but the local seed file is public. For the real record, use the Cloudflare Worker in [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). It keeps the sheet private, asks for an owner passcode, and reads and writes the `Members` and `Follow-ups` tabs. Once the Worker URL is set in `assets/js/owner-config.js`, the board stops using `localStorage`.
