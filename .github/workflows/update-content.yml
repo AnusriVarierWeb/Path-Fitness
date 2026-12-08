@@ -19,7 +19,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     env:
-      SHEET_ID: ${{ vars.GOOGLE_SHEET_ID }}
+      # Accept the ID from either a repository variable or a repository secret,
+      # so it works whichever place it was added under.
+      SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
 
     steps:
       - name: Check out the repository
@@ -63,7 +65,7 @@ jobs:
       - name: Warn when the sheet ID is missing
         if: env.SHEET_ID == ''
         run: |
-          echo "::warning::GOOGLE_SHEET_ID is not set. Add it under Settings > Secrets and variables > Actions > Variables."
+          echo "::warning::GOOGLE_SHEET_ID is empty. Add it under Settings > Secrets and variables > Actions, either as a Variable or a Secret, named GOOGLE_SHEET_ID."
 
       - name: Rebuild the site
         if: env.SHEET_ID != ''
