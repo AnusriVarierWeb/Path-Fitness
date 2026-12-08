@@ -5,4 +5,4 @@
    Example:
    window.PATH_OWNER_API = "https://path-members.your-name.workers.dev";
 */
-window.PATH_OWNER_API = "";
+window.PATH_OWNER_API = "https://path-members.anusrivarier.workers.dev";
