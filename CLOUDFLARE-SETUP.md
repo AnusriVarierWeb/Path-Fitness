@@ -104,6 +104,23 @@ A `401` means the passcode is wrong. A `403` means the sheet is not shared with 
 
 The passcode is kept in `sessionStorage` for that tab only. **Lock board** clears it. Closing the tab also clears it.
 
+## 4. Remove the public demo data
+
+The site still serves `assets/js/members-seed.js`, which contains real member names and phone numbers for local demo mode. Connected mode does not use it, but anyone can download the file.
+
+Once the board is connected and working:
+
+1. Open `assets/js/members-seed.js`.
+2. Replace the file with:
+
+   ```js
+   window.PATH_MEMBERS_SEED = [];
+   ```
+
+3. Commit and push. Local mode then starts empty, and the real data exists only in the private Google Sheet.
+
+Keep a copy of the original seed outside the repository if you want a local demo later.
+
 ## What the Worker writes
 
 - **Members tab**: name, plan, coach, join date, expiry date, fee, amount paid, status, renewal, mobile, last visit, notes, email, next follow-up and last contact.

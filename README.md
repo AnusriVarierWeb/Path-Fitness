@@ -141,7 +141,13 @@ python3 tools/members.py build
 
 That rewrites both `content/members.csv` and `assets/js/members-seed.js`. The `Follow-ups` tab is a place to keep notes in the workbook; the connected board keeps follow-up history in the sheet.
 
-**Privacy.** In local mode the seed file is served publicly with the demo site, so real names and mobile numbers can be downloaded by anyone who finds the file. The connected mode avoids that: the sheet stays private and the browser only receives data after the passcode is entered.
+**Privacy.** In local mode the seed file is served publicly with the demo site, so real names and mobile numbers can be downloaded by anyone who finds the file. Connected mode stops the board from reading that file, but the file is still published until you replace it. After the Worker is connected and you no longer need local demo data, set the seed to an empty list:
+
+```js
+window.PATH_MEMBERS_SEED = [];
+```
+
+Then the real member data lives only in the private Google Sheet behind the passcode.
 
 ## Edit the copy with the spreadsheet
 
