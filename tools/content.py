@@ -445,17 +445,27 @@ def read_sheet() -> tuple[list[dict[str, str]], str]:
                     str(cell).strip() if cell else ""
                     for cell in values[0]
                 ]
+                header += [""] * (len(CSV_COLUMNS) - len(header))
                 if header[: len(CSV_COLUMNS)] != CSV_COLUMNS:
-                    raise ValueError(f"unexpected columns on {sheet.title!r}")
+                    # A tab that is not one of the copy tables (for example a
+                    # tab added by hand) is skipped instead of failing the run.
+                    print(f"Skipping {sheet.title!r}: unexpected columns")
+                    continue
                 for values_row in values[1:]:
+                    # Google Sheets exports pad every tab to 1000 rows, so most
+                    # rows arrive empty. Pad short rows, then skip blank ones.
+                    padded = list(values_row) + [None] * (
+                        len(CSV_COLUMNS) - len(values_row)
+                    )
                     record = {
-                        column: ("" if values_row[index] is None
-                                 else str(values_row[index]))
+                        column: ("" if padded[index] is None
+                                 else str(padded[index]))
                         for index, column in enumerate(CSV_COLUMNS)
                     }
-                    key = record["key"]
+                    key = record["key"].strip()
                     if not key or key == "None":
                         continue
+                    record["key"] = key
                     if key in seen:
                         raise ValueError(f"duplicate key {key!r}")
                     seen.add(key)
@@ -564,8 +574,9 @@ def build() -> None:
         path.write_text(source, encoding="utf-8")
 
     if source_kind == "xlsx":
-        # Keep the CSV in sync so the repo always has a readable diff.
-        write_csv(rows)
+        # Rebuild the CSV from the site, not from the sheet, so a sheet that is
+        # missing some keys can never truncate the readable diff.
+        write_csv(collect_rows())
         print(f"Applied {changed} change(s) from {SHEET_XLSX.relative_to(ROOT)}")
     else:
         print(f"Applied {changed} change(s) from {SHEET_CSV.relative_to(ROOT)}")
