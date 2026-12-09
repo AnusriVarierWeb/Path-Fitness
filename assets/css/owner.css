@@ -556,6 +556,30 @@
   margin-top: 18px;
 }
 
+.owner-message-hint {
+  margin: -2px 0 10px;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+#followup-message { min-height: 96px; }
+.owner-btn-whatsapp {
+  width: 100%;
+  margin-bottom: 14px;
+  background: #1f7a44;
+  border-color: #1f7a44;
+  color: #fff;
+}
+.owner-btn-whatsapp:hover {
+  background: #186337;
+  border-color: #186337;
+  color: #fff;
+}
+.owner-btn-whatsapp[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .owner-followup-member {
   display: flex;
   flex-direction: column;

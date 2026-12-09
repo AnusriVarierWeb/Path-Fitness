@@ -166,6 +166,82 @@
     return !!m.nextFollowUp && m.nextFollowUp <= localISO();
   }
 
+  /* ---------- WhatsApp messages ---------- */
+
+  var NEW_MEMBER_DAYS = 14;
+
+  var MESSAGE_ACTIONS = {
+    welcome: 'Welcome message',
+    expiring: 'Renewal message',
+    expired: 'Win-back message',
+    lead: 'Follow up',
+    trial: 'Follow up',
+    paused: 'Reconnect'
+  };
+
+  function firstName(name) {
+    return clean(name).split(/\s+/)[0] || 'there';
+  }
+
+  function isNewMember(m) {
+    var days = daysFromToday(m.joinDate);
+    return days !== null && days <= 0 && days >= -NEW_MEMBER_DAYS;
+  }
+
+  function messageKind(m) {
+    var status = displayStatus(m);
+    if (status === 'Expired') return 'expired';
+    if (status === 'Expiring Soon') return 'expiring';
+    if (status === 'Lead') return 'lead';
+    if (status === 'Trial') return 'trial';
+    if (status === 'Paused') return 'paused';
+    if (isNewMember(m)) return 'welcome';
+    return 'active';
+  }
+
+  function membershipMessage(m) {
+    var kind = messageKind(m);
+    var name = firstName(m.name);
+    var plan = m.type ? ' ' + m.type : '';
+    var expiry = formatDate(m.expiryDate);
+
+    if (kind === 'expired') {
+      return 'Hi ' + name + ', this is PATH Fitness. Your' + plan + ' membership expired on ' + expiry +
+        '. We would love to have you back. Are you planning to rejoin? Reply here and we will help you restart with a plan that fits.';
+    }
+    if (kind === 'expiring') {
+      return 'Hi ' + name + ', this is PATH Fitness. Your' + plan + ' membership is expiring on ' + expiry +
+        '. Would you like to renew and keep your training going? Reply here and we will hold your slot.';
+    }
+    if (kind === 'lead') {
+      return 'Hi ' + name + ', this is PATH Fitness. Thanks for your interest. Would you like to book a trial or a first session? Tell us a time that works and we will set it up.';
+    }
+    if (kind === 'trial') {
+      return 'Hi ' + name + ', this is PATH Fitness. How was your trial? If you would like to continue, we can help you pick a plan and keep your preferred time slot.';
+    }
+    if (kind === 'paused') {
+      return 'Hi ' + name + ', this is PATH Fitness. Your membership is on pause. Whenever you are ready to restart, reply here and we will get you back on the board.';
+    }
+    if (kind === 'welcome') {
+      return 'Hi ' + name + ', welcome to PATH Fitness! We are glad to have you with us. Your coach will help you settle in. If you need anything, just reply here.';
+    }
+    return '';
+  }
+
+  function whatsappNumber(mobile) {
+    var digits = String(mobile || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.length === 11 && digits.charAt(0) === '0') return '91' + digits.slice(1);
+    if (digits.length === 10) return '91' + digits;
+    return digits;
+  }
+
+  function whatsappUrl(m, text) {
+    var number = whatsappNumber(m.mobile);
+    if (!number) return '';
+    return 'https://wa.me/' + number + '?text=' + encodeURIComponent(text);
+  }
+
   /* ---------- Cloudflare Worker API ---------- */
 
   function apiRequest(path, options) {
@@ -412,6 +488,8 @@
     var status = displayStatus(m);
     var days = daysFromToday(m.expiryDate);
     var due = isDue(m);
+    var kind = messageKind(m);
+    var actionLabel = MESSAGE_ACTIONS[kind];
     var daysClass = days === null ? '' : (days < 0 ? 'is-overdue' : (days <= 14 ? 'is-soon' : ''));
     var daysText = days === null ? '' : (days < 0 ? Math.abs(days) + 'd ago' : (days === 0 ? 'today' : days + 'd left'));
     var canRenew = days !== null && days <= 14;
@@ -439,7 +517,9 @@
         '</dl>' +
         (m.notes ? '<p class="member-note">' + esc(m.notes) + '</p>' : '') +
         '<div class="member-actions">' +
-          '<button type="button" class="member-action primary" data-action="follow" data-id="' + m.id + '">Follow up</button>' +
+          (actionLabel
+            ? '<button type="button" class="member-action primary" data-action="follow" data-id="' + m.id + '">' + actionLabel + '</button>'
+            : '') +
           '<button type="button" class="member-action" data-action="edit" data-id="' + m.id + '">Edit</button>' +
           (canRenew ? '<button type="button" class="member-action" data-action="renew" data-id="' + m.id + '">Renew</button>' : '') +
           '<button type="button" class="member-action danger" data-action="delete" data-id="' + m.id + '" aria-label="Delete ' + esc(m.name) + '">Delete</button>' +
@@ -631,6 +711,22 @@
     form.reset();
     form.elements.nextFollowUp.value = addDays(localISO(), 7);
 
+    var text = membershipMessage(m);
+    if (form.elements.message) form.elements.message.value = text;
+
+    var number = whatsappNumber(m.mobile);
+    var hint = $('#followup-message-hint');
+    if (hint) {
+      hint.textContent = number
+        ? 'Review the message, send it on WhatsApp, then save the follow-up.'
+        : 'Add a mobile number to this member to open WhatsApp.';
+    }
+    var waButton = $('#wa-send-btn');
+    if (waButton) {
+      waButton.disabled = !number;
+      waButton.textContent = number ? 'Open WhatsApp' : 'No mobile number';
+    }
+
     $('#followup-history').innerHTML = '<p class="owner-empty">Loading history...</p>';
     openModal('followup-modal');
     try {
@@ -643,6 +739,19 @@
       return;
     }
     renderHistory(m);
+  }
+
+  function sendFollowupWhatsApp() {
+    var m = members.find(function (x) { return x.id === followupId; });
+    if (!m) return;
+    var form = $('#followup-form');
+    var text = clean(form.elements.message && form.elements.message.value) || membershipMessage(m);
+    var url = whatsappUrl(m, text);
+    if (!url) {
+      toast('Add a mobile number for ' + m.name + ' first.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
   }
 
   async function onSubmitFollowup(event) {
@@ -914,6 +1023,7 @@
 
     $('#member-form').addEventListener('submit', onSubmitMember);
     $('#followup-form').addEventListener('submit', onSubmitFollowup);
+    $('#wa-send-btn').addEventListener('click', sendFollowupWhatsApp);
     $('#login-form').addEventListener('submit', onSubmitLogin);
     $('#export-btn').addEventListener('click', exportCsv);
 

@@ -102,7 +102,7 @@ The demo is a set of linked pages, not one long scroll. The opening soon page is
 | Page transition, active nav, scroll progress, reveal animations, counters | all demo pages |
 | Floating WhatsApp + mobile action bar | site-wide |
 
-The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board saves in the browser when it runs standalone, or in the Google Sheet when the Cloudflare Worker is connected.
+The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board reads and writes the private Google Sheet through the Cloudflare Worker.
 
 ## Owner dashboard (membership board)
 
@@ -114,6 +114,8 @@ What it does:
 - Shows totals, active, expiring soon, expired, follow-ups due and monthly fees.
 - Filters by status, follow-up due date, search and sort.
 - Add, edit, renew, delete and log a follow-up for each member.
+- Open WhatsApp with a ready message for the member's situation: a renewal reminder when the membership is expiring, a win-back message when it has expired, a welcome message for members who joined in the last 14 days, and a trial or reconnection message where it fits.
+- Active members show no follow-up action, so the board only prompts you when there is something to send.
 - Export the board to CSV and import a CSV back. A partial CSV only overwrites the columns it contains.
 
 The board has one mode: **Cloudflare**. It asks for the owner passcode, then reads and writes the Google Sheet through the Worker. There is no local demo data and no browser storage of member records.

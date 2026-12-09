@@ -171,11 +171,17 @@
 <div class="owner-modal" id="followup-modal" hidden>
   <div class="owner-modal-card" role="dialog" aria-modal="true" aria-labelledby="followup-modal-title">
     <div class="owner-modal-head">
-      <h2 id="followup-modal-title">Log a follow-up</h2>
+      <h2 id="followup-modal-title">Message and follow up</h2>
       <button type="button" class="owner-icon-btn" data-close="followup-modal" aria-label="Close">×</button>
     </div>
     <div class="owner-followup-member" id="followup-member"></div>
     <form id="followup-form">
+      <label class="owner-field">
+        <span>WhatsApp message</span>
+        <textarea name="message" rows="4" id="followup-message"></textarea>
+      </label>
+      <p class="owner-message-hint" id="followup-message-hint">Review the message, send it on WhatsApp, then save the follow-up.</p>
+      <button type="button" class="owner-btn owner-btn-whatsapp" id="wa-send-btn">Open WhatsApp</button>
       <label class="owner-field"><span>What happened</span><textarea name="note" rows="3" placeholder="Called, messaged, met in person..."></textarea></label>
       <label class="owner-field"><span>Next follow-up</span><input name="nextFollowUp" type="date" /></label>
       <div class="owner-modal-actions">
@@ -192,7 +198,7 @@
 
 <div class="owner-toast" id="owner-toast" role="status" aria-live="polite" hidden></div>
 
-<script src="../assets/js/owner-config.js"></script>
-<script src="../assets/js/owner.js"></script>
+<script src="../assets/js/owner-config.js?v=4"></script>
+<script src="../assets/js/owner.js?v=4"></script>
 </body>
 </html>
