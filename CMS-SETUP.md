@@ -144,19 +144,8 @@ The token needs **Contents: Read and write** because GitHub maps `repository_dis
 
 ## Owner membership board
 
-The owner board at `demo/owner.html` is separate from the content sheet. It reads `assets/js/members-seed.js`, which is generated from `content/members.xlsx`.
+The owner board at `demo/owner.html` is separate from the content sheet. It reads and writes the private Google Sheet through the Cloudflare Worker. There is no local seed, CSV or workbook in the repository.
 
-To change the member list:
+To change the member list, edit the Google Sheet directly or use the board. The board needs the passcode and the Worker URL in `assets/js/owner-config.js`.
 
-1. Edit the `Members` tab in `content/members.xlsx`. Keep the `Member ID` column unique and do not rename the headers.
-2. Run:
-
-   ```bash
-   python3 tools/members.py build
-   ```
-
-3. Commit `content/members.csv`, `assets/js/members-seed.js` and any workbook change you want in the repository.
-
-The board saves adds, edits and follow-ups in the browser's `localStorage`, so changes on one device do not reach another device yet. Use **Export CSV** to keep a backup, and **Import CSV** to load it back.
-
-The board is `noindex` but the local seed file is public. For the real record, use the Cloudflare Worker in [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). It keeps the sheet private, asks for an owner passcode, and reads and writes the `Members` and `Follow-ups` tabs. Once the Worker URL is set in `assets/js/owner-config.js`, the board stops using `localStorage`.
+The board is `noindex`. See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md) for the Worker setup, passcode and security notes. Use **Export CSV** to keep a backup, and **Import CSV** to load one back into the sheet.

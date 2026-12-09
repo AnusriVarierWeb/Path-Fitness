@@ -20,12 +20,9 @@ Path-Fitness/
 │   └── owner.html             # owner membership board (not linked in the nav)
 ├── content/
 │   ├── site-content.csv       # editable copy, one flat table (git-friendly)
-│   ├── site-content.xlsx      # the same copy, one tab per topic
-│   ├── members.csv            # membership board data, flat backup
-│   └── members.xlsx           # membership board workbook, Members + Follow-ups
+│   └── site-content.xlsx      # the same copy, one tab per topic
 ├── tools/
 │   ├── content.py             # export / build / check the content sheet
-│   ├── members.py             # rebuild the board seed from the member workbook
 │   └── cms.py                 # small HTML offset helper
 ├── assets/
 │   ├── css/
@@ -34,9 +31,8 @@ Path-Fitness/
 │   │   └── coming-soon.css    # opening soon page
 │   ├── js/
 │   │   ├── main.js            # demo nav, quiz, tabs, form, lightbox
-│   │   ├── owner.js           # owner board: add, edit, follow-ups, CSV
-│   │   ├── owner-config.js    # Worker URL, empty for local mode
-│   │   └── members-seed.js    # generated member seed for local mode
+│   │   ├── owner.js           # owner board: live sheet, follow-ups, CSV
+│   │   └── owner-config.js    # Cloudflare Worker URL
 │   ├── img/                   # facility photos
 │   └── favicon.svg
 ├── cloudflare/
@@ -114,40 +110,23 @@ Open <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>, or `/demo
 
 What it does:
 
-- Reads 39 members from the Google Sheet, or from `assets/js/members-seed.js` in local mode.
+- Reads the live member list from the Google Sheet.
 - Shows totals, active, expiring soon, expired, follow-ups due and monthly fees.
 - Filters by status, follow-up due date, search and sort.
 - Add, edit, renew, delete and log a follow-up for each member.
 - Export the board to CSV and import a CSV back. A partial CSV only overwrites the columns it contains.
 
-The board has two modes:
-
-| Mode | How it works | When to use |
-| --- | --- | --- |
-| Local demo | `assets/js/owner-config.js` is empty. Changes save in that browser's `localStorage`. | Previewing the board without a backend. |
-| Cloudflare | The config file points at a Worker. The board asks for the owner passcode, then reads and writes the Google Sheet. | The real membership record, synced across devices. |
+The board has one mode: **Cloudflare**. It asks for the owner passcode, then reads and writes the Google Sheet through the Worker. There is no local demo data and no browser storage of member records.
 
 **Connect the Google Sheet.** Follow [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). In short: convert the workbook to a native Google Sheet, create a Google service account and share the sheet with it, deploy `cloudflare/worker.js` on Cloudflare, add the sheet ID, passcode and service account key as Worker secrets, then put the Worker URL in `assets/js/owner-config.js`.
 
 Once connected, the passcode stays in the tab for the session. **Lock board** clears it. The Worker keeps the service account key and talks to Google, so no key is exposed in the browser. See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md) for the full steps, security notes and troubleshooting.
 
-**Where changes live.** In local mode every change is saved in that browser's `localStorage`, so the board is private to the device but does not sync. In connected mode every change is written to the Google Sheet. Use **Export CSV** before big changes in either mode.
+**Where changes live.** Every change is written to the Google Sheet. Use **Export CSV** before big changes as a backup.
 
-**Edit the member list.** In connected mode, edit the Google Sheet directly or use the board. To refresh the local seed used by local mode, edit `content/members.xlsx` (the `Members` tab), then run:
+**Edit the member list.** Edit the Google Sheet directly or use the board. The sheet is the only member database. Do not commit member names, phone numbers or balances to this repository.
 
-```bash
-python3 tools/members.py build
-```
-
-That rewrites both `content/members.csv` and `assets/js/members-seed.js`. The `Follow-ups` tab is a place to keep notes in the workbook; the connected board keeps follow-up history in the sheet.
-
-**Privacy.** In local mode the seed file is served publicly with the demo site, so real names and mobile numbers can be downloaded by anyone who finds the file. Connected mode stops the board from reading that file, but the file is still published until you replace it. After the Worker is connected and you no longer need local demo data, set the seed to an empty list:
-
-```js
-window.PATH_MEMBERS_SEED = [];
-```
-
-Then the real member data lives only in the private Google Sheet behind the passcode.
+**Privacy.** The repository contains no real member data. The old local workbook and seed files have been removed. The live Google Sheet stays private and is only read after the owner passcode is entered.
 
 ## Edit the copy with the spreadsheet
 

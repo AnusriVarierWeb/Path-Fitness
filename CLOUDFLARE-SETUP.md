@@ -104,22 +104,11 @@ A `401` means the passcode is wrong. A `403` means the sheet is not shared with 
 
 The passcode is kept in `sessionStorage` for that tab only. **Lock board** clears it. Closing the tab also clears it.
 
-## 4. Remove the public demo data
+## 4. The board is fully live
 
-The site still serves `assets/js/members-seed.js`, which contains real member names and phone numbers for local demo mode. Connected mode does not use it, but anyone can download the file.
+The owner board now has no local demo mode and stores no member data in the repository. The old public seed file, CSV and workbook have been removed.
 
-Once the board is connected and working:
-
-1. Open `assets/js/members-seed.js`.
-2. Replace the file with:
-
-   ```js
-   window.PATH_MEMBERS_SEED = [];
-   ```
-
-3. Commit and push. Local mode then starts empty, and the real data exists only in the private Google Sheet.
-
-Keep a copy of the original seed outside the repository if you want a local demo later.
+The only member database is the private Google Sheet. The board cannot load members until the Worker URL is set and the passcode is entered.
 
 ## What the Worker writes
 
@@ -131,9 +120,9 @@ New members get the next free Member ID on the sheet. Delete removes the member'
 
 ## Day to day
 
-- Use **Export CSV** before big changes. It works in both local and connected mode.
-- **Import CSV** updates existing Member IDs and adds new rows. In connected mode it writes to the sheet one row at a time.
-- The local workbook `content/members.xlsx` is still useful as an offline backup. It is not the live database once the Worker is connected.
+- Use **Export CSV** before big changes. The board has no local copy, so the export is your backup.
+- **Import CSV** updates existing Member IDs and adds new rows. It writes to the sheet one row at a time.
+- Do not commit member names, phone numbers or balances to this repository. The Google Sheet is the only member database.
 - Keep the owner page URL private even with the passcode. It is `noindex`, but `noindex` does not hide the file.
 
 ## Security notes
