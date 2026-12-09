@@ -128,7 +128,7 @@ Once connected, the passcode stays in the tab for the session. **Lock board** cl
 
 **Edit the member list.** Edit the Google Sheet directly or use the board. The sheet is the only member database. Do not commit member names, phone numbers or balances to this repository.
 
-**Privacy.** The repository contains no real member data. The old local workbook and seed files have been removed. The live Google Sheet stays private and is only read after the owner passcode is entered.
+**Privacy.** The current site and files contain no real member data. The old local workbook and seed files have been removed. The live Google Sheet stays private and is only read after the owner passcode is entered.
 
 ## Edit the copy with the spreadsheet
 
