@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Spreadsheet CMS for the PATH Fitness and Rehab website.
 
-The site stays plain HTML. Editable copy is tagged across the site pages with
+The site stays plain HTML. Editable copy on the home page is tagged with
 ``data-cms="section.tag.01"`` keys, then exported to a spreadsheet
 (``content/site-content.csv`` and ``.xlsx``). After editing the sheet, run
-``build`` to write the new copy back into every page.
+``build`` to write the new copy back into the site.
+
+The CMS manages the home page only. The header, closing call to action and
+footer are shared by every page, so edits to those keys are applied everywhere
+they appear to keep the site consistent. Copies that exist only on the inner
+pages (why, services, programs, assessment, team, visit) are not in the sheet
+and cannot be changed from it.
 
 Commands
 --------
-    python3 tools/content.py export     # rebuild the sheet from the site pages
-    python3 tools/content.py build      # apply sheet edits to the site pages
+    python3 tools/content.py export     # rebuild the sheet from the home page
+    python3 tools/content.py build      # apply sheet edits to the site
     python3 tools/content.py check      # compare sheet keys with the HTML
 
 Only the inside of tagged elements is replaced. Layout, links, images, scripts
@@ -30,8 +36,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cms  # noqa: E402  (local offset-aware scanner)
 
 ROOT = Path(__file__).resolve().parent.parent
+MAIN_PAGE = ROOT / "index.html"
+# All public pages are scanned so shared header, call to action and footer keys
+# can be kept in sync everywhere. Only MAIN_PAGE keys are offered in the sheet.
 PAGES = [
-    ROOT / "index.html",
+    MAIN_PAGE,
     ROOT / "why.html",
     ROOT / "services.html",
     ROOT / "programs.html",
@@ -39,7 +48,8 @@ PAGES = [
     ROOT / "team.html",
     ROOT / "visit.html",
 ]
-SITE = PAGES[0]
+SHEET_PAGES = [MAIN_PAGE]
+SITE = MAIN_PAGE
 SHEET_CSV = ROOT / "content" / "site-content.csv"
 SHEET_XLSX = ROOT / "content" / "site-content.xlsx"
 
@@ -106,18 +116,9 @@ CSV_COLUMNS = ["key", "section", "element", "text", "note"]
 # Each group becomes its own tab in the .xlsx workbook, in page order.
 # A CSV file cannot hold tabs, so it stays a single flat table.
 SHEET_GROUPS = [
-    ("Header & Hero", {"header", "top", "explore"}),
+    ("Header & Hero", {"header", "top"}),
     ("Stats", {"stats"}),
-    ("Why PATH", {"why", "why-hero"}),
-    ("Services", {"services", "services-hero"}),
-    ("Programs", {"programs", "programs-hero"}),
-    ("Assessment", {"assessment", "assessment-hero", "assessment-next"}),
-    ("Who It's For", {"who"}),
-    ("Team", {"team", "team-hero"}),
-    ("Vision & Mission", {"vision"}),
-    ("Gallery", {"inside"}),
-    ("FAQ", {"faq"}),
-    ("Visit & Form", {"visit", "visit-hero"}),
+    ("Explore PATH", {"explore"}),
     ("Final CTA & Footer", {"final-cta", "footer"}),
     ("SEO", {"SEO"}),
 ]
@@ -282,13 +283,13 @@ def read_body(source: str) -> list[dict[str, str]]:
 def collect_rows() -> list[dict[str, str]]:
     rows = read_meta(SITE.read_text(encoding="utf-8"))
     seen: dict[str, dict[str, str]] = {}
-    for path in PAGES:
+    for path in SHEET_PAGES:
         source = path.read_text(encoding="utf-8")
         for row in read_body(source):
             key = row["key"]
             if key in seen:
-                # Shared header and footer keys repeat on every page. They must
-                # carry identical text, otherwise one page would drift.
+                # Defensive: one page should never repeat a key with different
+                # text, otherwise edits would be ambiguous.
                 if seen[key]["text"] != row["text"]:
                     raise SystemExit(
                         f"Duplicate key with different text in {path.name}: {key}"
@@ -380,7 +381,8 @@ def write_xlsx(rows: list[dict[str, str]]) -> None:
         ("PATH website content", True),
         ("", False),
         ("Each topic has its own tab at the bottom of this workbook.", False),
-        ("This sheet updates the live site at the root of the website.", False),
+        ("This sheet updates the home page and the shared header, closing", False),
+        ("call to action and footer that appear on every page.", False),
         ("Edit only the Text column. Do not change keys or delete the How to edit tab.", False),
         ("", False),
         ("1.  Click a topic tab and edit the Text column.", False),
@@ -394,6 +396,7 @@ def write_xlsx(rows: list[dict[str, str]]) -> None:
         ("-  The CSV file is a flat backup and can still be edited, but it has no tabs.", False),
         ("-  Keep tags like <em>, <strong> or <br> if they already appear in a cell.", False),
         ("-  Do not change the key column.", False),
+        ("-  The inner pages are not managed here. Edit their HTML directly.", False),
         ("-  To change the WhatsApp number, address, images or quiz questions, see README.md.", False),
         ("-  To refresh this workbook from the site, run: python3 tools/content.py export", False),
         ("-  To check that every row still matches the site, run: python3 tools/content.py check", False),
@@ -518,6 +521,7 @@ def set_meta(source: str, key: str, value: str) -> str:
 
 def build() -> None:
     rows, source_kind = read_sheet()
+    allowed_keys = {row["key"] for row in collect_rows()}
     sources = {path: path.read_text(encoding="utf-8") for path in PAGES}
 
     by_key: dict[str, list[tuple[Path, object]]] = {}
@@ -532,12 +536,24 @@ def build() -> None:
     if len(sheet_keys) != len(set(sheet_keys)):
         raise SystemExit("The sheet contains duplicate keys.")
 
-    missing = [key for key in sheet_keys if key not in by_key and not key.startswith("seo.")]
+    extra = [key for key in sheet_keys if key not in allowed_keys]
+    if extra:
+        print("Ignoring rows that are outside the home page CMS:")
+        for key in extra[:12]:
+            print("  -", key)
+        if len(extra) > 12:
+            print(f"  ... and {len(extra) - 12} more")
+        print("Only the home page keys are applied. Re-export the sheet to tidy it.")
+
+    missing = [
+        key for key in allowed_keys
+        if key not in by_key and not key.startswith("seo.")
+    ]
     if missing:
-        print("Keys in the sheet that no longer exist in the site pages:")
+        print("Home page keys that are missing from the HTML:")
         for key in missing[:12]:
             print("  -", key)
-        raise SystemExit("Fix the sheet keys, or run export to rebuild it.")
+        raise SystemExit("Fix the page markup, or run export to rebuild the sheet.")
 
     edits_by_page: dict[Path, list[tuple[int, int, str]]] = {
         path: [] for path in PAGES
@@ -546,6 +562,8 @@ def build() -> None:
     changed = 0
     for row in rows:
         key, value = row["key"], row["text"]
+        if key not in allowed_keys:
+            continue
         if key.startswith("seo."):
             meta_rows.append(row)
             continue
@@ -585,7 +603,7 @@ def build() -> None:
 
 def check() -> None:
     html_keys: set[str] = set()
-    for path in PAGES:
+    for path in SHEET_PAGES:
         source = path.read_text(encoding="utf-8")
         _, nodes = cms.parse(source)
         html_keys.update(
@@ -601,7 +619,7 @@ def check() -> None:
     only_html = sorted(html_keys - sheet_keys)
     only_sheet = sorted(key for key in sheet_keys - html_keys if not key.startswith("seo."))
     print(
-        f"site pages: {len(PAGES)}   site keys: {len(html_keys)}   "
+        f"home page keys: {len(html_keys)}   "
         f"sheet keys: {len(sheet_keys)}"
     )
     if only_html:

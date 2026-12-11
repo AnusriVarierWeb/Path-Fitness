@@ -134,18 +134,6 @@ New members get the next free Member ID on the sheet. Delete removes the member'
 - A custom domain is optional. `workers.dev` works over HTTPS. Cloudflare Access needs a custom domain, so add one later if you want a full login page instead of the passcode.
 - To rotate the passcode, change `OWNER_PASSCODE` in the Worker and enter the new one on the board.
 
-## Testing the Worker without deploying
-
-`cloudflare/_test.html` is a development harness. It imports `worker.js`, mocks the Google token and Sheets endpoints, and checks health, CORS, the passcode, list, create, update, follow-up, history and delete.
-
-Run it from the repository root:
-
-```bash
-python3 -m http.server 8817
-```
-
-Then open <http://localhost:8817/cloudflare/_test.html>. The page shows `PASS` or the first failure. It never calls the real Google API and contains no real key or sheet data.
-
 ## Troubleshooting
 
 | Symptom | Fix |

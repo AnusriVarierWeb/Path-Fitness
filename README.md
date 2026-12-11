@@ -8,7 +8,7 @@ Built with plain HTML, CSS and JavaScript so it can be hosted anywhere and edite
 
 ```
 Path-Fitness/
-├── index.html                 # home, managed by the content sheet
+├── index.html                 # home, managed by the Google Sheet CMS
 ├── why.html                   # why PATH, who it is for, vision
 ├── services.html              # services with interactive filters
 ├── programs.html              # one-on-one and mini group comparison
@@ -125,13 +125,13 @@ Once connected, the passcode stays in the tab for the session. **Lock board** cl
 
 **Privacy.** The current site and files contain no real member data. The old local workbook and seed files have been removed. The live Google Sheet stays private and is only read after the owner passcode is entered.
 
-## Edit the copy with the spreadsheet
+## Edit the home page with the spreadsheet
 
-Nearly every piece of text on the site lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
+Every editable piece of text on the home page lives in **`content/site-content.xlsx`**. The workbook has one tab per topic: **Header & Hero**, **Stats**, **Explore PATH**, **Final CTA & Footer** and **SEO**. Each row is one piece of copy, tagged with a stable key.
 
-The sheet updates every page. Shared header and footer rows update all pages at once.
+The CMS manages the home page only. The header, closing call to action and footer are shared by every page, so editing those rows updates the shared block everywhere it appears. The inner pages (why, services, programs, assessment, team and visit) are not in the sheet. Edit their HTML directly.
 
-A `.csv` file cannot contain tabs. The matching `content/site-content.csv` is a single flat backup of all topics, useful for Git diffs and as a fallback.
+A `.csv` file cannot contain tabs. The matching `content/site-content.csv` is a single flat backup of the home page copy, useful for Git diffs and as a fallback.
 
 1. Open `content/site-content.xlsx` in Excel, Numbers or Google Sheets.
 2. Choose a topic tab at the bottom.
@@ -151,15 +151,15 @@ Other commands:
 
 ```bash
 python3 tools/content.py check   # confirm every sheet row still matches the site
-python3 tools/content.py export  # rebuild the sheet from the site pages
+python3 tools/content.py export  # rebuild the sheet from the home page
 ```
 
 `export` overwrites the sheet, so use it only after changing the HTML structure, not after editing copy.
 
 **Good to know**
 
-- The keys live across the HTML files as `data-cms="..."` attributes. Do not rename or remove them.
-- Header and footer keys are shared by every page. Editing one of those rows changes all pages.
+- The keys live in `index.html` as `data-cms="..."` attributes, plus the shared header, call to action and footer blocks. Do not rename or remove them.
+- Header, call to action and footer keys are shared by every page. Editing one of those rows changes the shared block on all pages.
 - Some cells contain tags such as `<em>` or `<br>`. Leave those tags in place and edit the words around them.
 - The sheet does not include links, images, the WhatsApp number, quiz questions or form logic.
 - Python 3 is needed for `build`. The Excel file needs `openpyxl` (`pip3 install openpyxl`); without it, edit the CSV and everything still works.
@@ -172,7 +172,7 @@ The recommended setup edits the site from a Google Sheet and publishes changes a
 Google Sheets  ->  GitHub Action  ->  site pages  ->  GitHub Pages / Netlify
 ```
 
-You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the site pages and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
+You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the home page and the shared blocks, and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
 
 Full steps: **[CMS-SETUP.md](CMS-SETUP.md)**.
 

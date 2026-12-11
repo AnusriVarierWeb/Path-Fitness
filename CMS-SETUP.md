@@ -7,12 +7,12 @@ Google Sheets  ->  GitHub Action  ->  site pages  ->  GitHub Pages / Netlify
 ```
 
 - **Google Sheets** is where you edit, from any laptop or phone.
-- **GitHub Actions** rebuilds the site pages on a schedule, or immediately when triggered.
+- **GitHub Actions** rebuilds the home page and shared blocks on a schedule, or immediately when triggered.
 - **Your host** publishes the new commit.
 
 There is no CMS server and no database. The spreadsheet holds the copy. The repository holds the history, and the CSV is the readable diff.
 
-The sheet manages every page: home, why, services, programs, assessment, team and visit. Shared header and footer rows update all pages.
+The sheet manages the home page only. It also updates the shared header, closing call to action and footer, because those blocks appear on every page. Copies that exist only on the inner pages (why, services, programs, assessment, team and visit) are not in the sheet and cannot be changed from it.
 
 ## 1. Put the workbook in Google Sheets
 
@@ -50,8 +50,6 @@ After the first successful run, the site checks for changes every 15 minutes. Th
 
 The repository is public and GitHub Pages is already enabled from `main` / root.
 
-Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
-
 Live site: <https://anusrivarierweb.github.io/Path-Fitness/>
 
 Pages rebuilds automatically after every push from the content Action. No further setup is needed.
@@ -64,7 +62,7 @@ Each run:
 
 1. Downloads the Google Sheet as XLSX.
 2. Runs `python3 tools/content.py build`.
-3. Commits the rebuilt pages and `content/site-content.csv` if the text changed.
+3. Commits the rebuilt home page, shared blocks and `content/site-content.csv` if the text changed.
 4. Pushes to `main`.
 
 Your host then deploys that commit:
@@ -135,9 +133,10 @@ The token needs **Contents: Read and write** because GitHub maps `repository_dis
 
 ## Notes
 
-- The Action commits the rebuilt pages and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
+- The Action commits the rebuilt home page, shared blocks and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
 - The build reads every tab except **How to edit**. You can rename topic tabs, but keep the **How to edit** tab and the column headers.
-- Do not change the `key` column. Keys connect a row to a place in one of the site pages. Header and footer keys appear on every page and update them all.
+- Do not change the `key` column. Keys connect a row to a place on the home page. Header, call to action and footer keys appear on every page and update them all.
+- If your existing Google Sheet still has tabs for the inner pages, those rows are ignored. Delete the old tabs to keep the workbook clear, or run `python3 tools/content.py export` and upload the fresh workbook.
 - A CSV cannot hold tabs. Use the XLSX for the topic tabs, or use the Google Sheet directly.
 - To change the WhatsApp number, address, images or quiz questions, edit the files listed in `README.md`.
 - If you outgrow the spreadsheet, the same build command works with any source that produces `content/site-content.csv`.
