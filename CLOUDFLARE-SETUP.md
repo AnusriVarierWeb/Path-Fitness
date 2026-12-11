@@ -99,14 +99,14 @@ A `401` means the passcode is wrong. A `403` means the sheet is not shared with 
    git push
    ```
 
-4. Open <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>.
+4. Open <https://anusrivarierweb.github.io/Path-Fitness/owner.html>.
 5. Enter the passcode. The banner changes to **Connected** and the board reads the sheet.
 
 The passcode is kept in `sessionStorage` for that tab only. **Lock board** clears it. Closing the tab also clears it.
 
 ## 4. The board is fully live
 
-The owner board now has no local demo mode and stores no member data in the repository. The old public seed file, CSV and workbook have been removed.
+The owner board now has no local sample mode and stores no member data in the repository. The old public seed file, CSV and workbook have been removed.
 
 The only member database is the private Google Sheet. The board cannot load members until the Worker URL is set and the passcode is entered.
 

@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /demo/
+Disallow: /owner.html
 
 Sitemap: https://anusrivarierweb.github.io/Path-Fitness/sitemap.xml

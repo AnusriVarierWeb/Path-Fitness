@@ -1,23 +1,21 @@
 # PATH Fitness and Rehab: website
 
 A fast, dependency-free marketing site for **PATH Fitness and Rehab**, Thondayad, Calicut.
-The root is a branded opening soon page. The full site preview lives at `/demo/`.
+The site is live at the repository root.
 Built with plain HTML, CSS and JavaScript so it can be hosted anywhere and edited without a toolchain.
 
 ## What's in here
 
 ```
 Path-Fitness/
-├── index.html                 # opening soon page
-├── demo/
-│   ├── index.html             # home, managed by the content sheet
-│   ├── why.html               # why PATH, who it is for, vision
-│   ├── services.html          # services with interactive filters
-│   ├── programs.html          # one-on-one and mini group comparison
-│   ├── assessment.html        # the 60-second quiz
-│   ├── team.html              # coaches, wider team and gallery
-│   ├── visit.html             # address, form, map and FAQ
-│   └── owner.html             # owner membership board (not linked in the nav)
+├── index.html                 # home, managed by the content sheet
+├── why.html                   # why PATH, who it is for, vision
+├── services.html              # services with interactive filters
+├── programs.html              # one-on-one and mini group comparison
+├── assessment.html            # the 60-second quiz
+├── team.html                  # coaches, wider team and gallery
+├── visit.html                 # address, form, map and FAQ
+├── owner.html                 # owner membership board (not linked in the nav)
 ├── content/
 │   ├── site-content.csv       # editable copy, one flat table (git-friendly)
 │   └── site-content.xlsx      # the same copy, one tab per topic
@@ -26,11 +24,10 @@ Path-Fitness/
 │   └── cms.py                 # small HTML offset helper
 ├── assets/
 │   ├── css/
-│   │   ├── style.css          # demo design system + responsive layout
-│   │   ├── owner.css          # owner dashboard layout
-│   │   └── coming-soon.css    # opening soon page
+│   │   ├── style.css          # site design system + responsive layout
+│   │   └── owner.css          # owner dashboard layout
 │   ├── js/
-│   │   ├── main.js            # demo nav, quiz, tabs, form, lightbox
+│   │   ├── main.js            # site nav, quiz, tabs, form, lightbox
 │   │   ├── owner.js           # owner board: live sheet, follow-ups, CSV
 │   │   └── owner-config.js    # Cloudflare Worker URL
 │   ├── img/                   # facility photos
@@ -55,58 +52,56 @@ python3 -m http.server 4321
 
 Then open:
 
-- <http://localhost:4321/> for the opening soon page
-- <http://localhost:4321/demo/> for the full site preview
+- <http://localhost:4321/> for the home page
 
-The demo has one page per topic:
+The site has one page per topic:
 
-- <http://localhost:4321/demo/why.html>
-- <http://localhost:4321/demo/services.html>
-- <http://localhost:4321/demo/programs.html>
-- <http://localhost:4321/demo/assessment.html>
-- <http://localhost:4321/demo/team.html>
-- <http://localhost:4321/demo/visit.html>
-- <http://localhost:4321/demo/owner.html> for the owner membership board
+- <http://localhost:4321/why.html>
+- <http://localhost:4321/services.html>
+- <http://localhost:4321/programs.html>
+- <http://localhost:4321/assessment.html>
+- <http://localhost:4321/team.html>
+- <http://localhost:4321/visit.html>
+- <http://localhost:4321/owner.html> for the owner membership board
 
-Opening `index.html` directly also works. Use the local server for the demo so page links and asset paths resolve like the live site.
+Use the local server so page links and asset paths resolve like the live site.
 
 ## Deploy
 
 The repository is public and GitHub Pages is enabled from `main` / root.
 
-- Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
-- Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
-- Multi-page demo: add `why.html`, `services.html`, `programs.html`, `assessment.html`, `team.html` or `visit.html` to the same path.
-- Owner board: <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>
+- Home: <https://anusrivarierweb.github.io/Path-Fitness/>
+- Pages: add `why.html`, `services.html`, `programs.html`, `assessment.html`, `team.html` or `visit.html` to the same path.
+- Owner board: <https://anusrivarierweb.github.io/Path-Fitness/owner.html>
 
 Pages rebuilds after every push. See [CMS-SETUP.md](CMS-SETUP.md) for the automatic publishing setup.
 
 The owner board's API runs separately on Cloudflare. See [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). The static site stays on GitHub Pages; only the passcode and Google Sheets calls go through the Worker.
 
-**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in every page under `demo/`, plus `index.html`, `sitemap.xml` and `robots.txt`.
+**Custom domain**: point `pathfitness.in` at GitHub Pages and add a `CNAME` file containing `pathfitness.in`. Then update the canonical and `og:url` tags in every page, plus `sitemap.xml` and `robots.txt`.
 
 ## What's interactive
 
-The demo is a set of linked pages, not one long scroll. The opening soon page is still a single static screen.
+The site is a set of linked pages, not one long scroll.
 
 | Feature | Where |
 | --- | --- |
-| 6-question PATH assessment → personalised starting track | `demo/assessment.html` |
+| 6-question PATH assessment → personalised starting track | `assessment.html` |
 | Sends quiz answers to WhatsApp as a pre-filled message | quiz result |
-| Enquiry form → opens WhatsApp with details ready to send | `demo/visit.html` |
-| One-on-one / mini-group program switcher | `demo/programs.html` |
-| Service filters for strength, rehab, lifestyle and add-ons | `demo/services.html` |
-| Photo lightbox | `demo/team.html` |
-| FAQ accordion | `demo/visit.html` |
-| Membership board: add, edit, renew, follow-ups, CSV import/export | `demo/owner.html` |
-| Page transition, active nav, scroll progress, reveal animations, counters | all demo pages |
+| Enquiry form → opens WhatsApp with details ready to send | `visit.html` |
+| One-on-one / mini-group program switcher | `programs.html` |
+| Service filters for strength, rehab, lifestyle and add-ons | `services.html` |
+| Photo lightbox | `team.html` |
+| FAQ accordion | `visit.html` |
+| Membership board: add, edit, renew, follow-ups, CSV import/export | `owner.html` |
+| Page transition, active nav, scroll progress, reveal animations, counters | all pages |
 | Floating WhatsApp + mobile action bar | site-wide |
 
 The marketing pages do not store or send data. Every enquiry opens WhatsApp directly. The owner board reads and writes the private Google Sheet through the Cloudflare Worker.
 
 ## Owner dashboard (membership board)
 
-Open <https://anusrivarierweb.github.io/Path-Fitness/demo/owner.html>, or `/demo/owner.html` locally. The page is `noindex` and is not in the site navigation.
+Open <https://anusrivarierweb.github.io/Path-Fitness/owner.html>, or `/owner.html` locally. The page is `noindex` and is not in the site navigation.
 
 What it does:
 
@@ -118,7 +113,7 @@ What it does:
 - Active members show no follow-up action, so the board only prompts you when there is something to send.
 - Export the board to CSV and import a CSV back. A partial CSV only overwrites the columns it contains.
 
-The board has one mode: **Cloudflare**. It asks for the owner passcode, then reads and writes the Google Sheet through the Worker. There is no local demo data and no browser storage of member records.
+The board has one mode: **Cloudflare**. It asks for the owner passcode, then reads and writes the Google Sheet through the Worker. There is no local sample data and no browser storage of member records.
 
 **Connect the Google Sheet.** Follow [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md). In short: convert the workbook to a native Google Sheet, create a Google service account and share the sheet with it, deploy `cloudflare/worker.js` on Cloudflare, add the sheet ID, passcode and service account key as Worker secrets, then put the Worker URL in `assets/js/owner-config.js`.
 
@@ -132,9 +127,9 @@ Once connected, the passcode stays in the tab for the session. **Lock board** cl
 
 ## Edit the copy with the spreadsheet
 
-Nearly every piece of text in the full site preview lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
+Nearly every piece of text on the site lives in **`content/site-content.xlsx`**. The workbook has one tab per topic, for example **Header & Hero**, **Services**, **Programs**, **FAQ** and **Visit & Form**. Each row is one piece of copy, tagged with a stable key.
 
-The sheet updates every page under `demo/`. The opening soon page at `index.html` is a small standalone page and is not in the sheet. Shared header and footer rows update all demo pages at once.
+The sheet updates every page. Shared header and footer rows update all pages at once.
 
 A `.csv` file cannot contain tabs. The matching `content/site-content.csv` is a single flat backup of all topics, useful for Git diffs and as a fallback.
 
@@ -156,14 +151,14 @@ Other commands:
 
 ```bash
 python3 tools/content.py check   # confirm every sheet row still matches the site
-python3 tools/content.py export  # rebuild the sheet from the demo pages
+python3 tools/content.py export  # rebuild the sheet from the site pages
 ```
 
 `export` overwrites the sheet, so use it only after changing the HTML structure, not after editing copy.
 
 **Good to know**
 
-- The keys live across the files in `demo/` as `data-cms="..."` attributes. Do not rename or remove them.
+- The keys live across the HTML files as `data-cms="..."` attributes. Do not rename or remove them.
 - Header and footer keys are shared by every page. Editing one of those rows changes all pages.
 - Some cells contain tags such as `<em>` or `<br>`. Leave those tags in place and edit the words around them.
 - The sheet does not include links, images, the WhatsApp number, quiz questions or form logic.
@@ -174,10 +169,10 @@ python3 tools/content.py export  # rebuild the sheet from the demo pages
 The recommended setup edits the site from a Google Sheet and publishes changes automatically:
 
 ```
-Google Sheets  ->  GitHub Action  ->  demo pages  ->  GitHub Pages / Netlify
+Google Sheets  ->  GitHub Action  ->  site pages  ->  GitHub Pages / Netlify
 ```
 
-You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the demo pages and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
+You edit the sheet from any laptop or phone. A GitHub Action downloads it, rebuilds the site pages and pushes the change. Your host publishes the new commit. No Terminal work is needed after setup.
 
 Full steps: **[CMS-SETUP.md](CMS-SETUP.md)**.
 
@@ -191,7 +186,7 @@ Short version:
 
 After that it checks every 15 minutes, and you can also trigger it by hand. The optional Apps Script trigger in [CMS-SETUP.md](CMS-SETUP.md) makes it update in about a minute.
 
-The site stays static. The Action commits the rebuilt demo pages and the CSV, and your host deploys the commit.
+The site stays static. The Action commits the rebuilt pages and the CSV, and your host deploys the commit.
 
 ### Manual fallback
 
@@ -205,7 +200,7 @@ If you prefer to edit locally, or you are not on GitHub yet:
 
    ```bash
    python3 tools/content.py build
-   git add content/site-content.csv demo
+   git add -- '*.html' content/site-content.csv
    git commit -m "Update website copy"
    git push
    ```
@@ -228,11 +223,11 @@ If you install **Google Drive for desktop** and move the project folder into **M
 
 ## Editing the essentials
 
-**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in `index.html`, every page under `demo/`, and `WHATSAPP` at the top of `assets/js/main.js`. Change all of them. The enquiry form and quiz result also use this number.
+**WhatsApp number**: `919633362328` (country code, no `+` or spaces) appears in every HTML page and in `WHATSAPP` at the top of `assets/js/main.js`. Change all of them. The enquiry form and quiz result also use this number.
 
-**Prices**: intentionally not published. All packages show "Get plans on WhatsApp" instead. To publish prices, add them inside the `.program-panel` blocks in `demo/programs.html`.
+**Prices**: intentionally not published. All packages show "Get plans on WhatsApp" instead. To publish prices, add them inside the `.program-panel` blocks in `programs.html`.
 
-**Address / hours / Instagram**: search `#visit` in `demo/visit.html`. The opening soon page has its own address and Instagram link in `index.html`.
+**Address / hours / Instagram**: search `#visit` in `visit.html`.
 
 **Quiz questions, answers and result copy**: `assets/js/main.js`, in the `QUESTIONS` and `TRACKS` objects near the top.
 

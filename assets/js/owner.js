@@ -2,7 +2,7 @@
    PATH owner dashboard
    The board signs in with the owner passcode and reads and writes the Google
    Sheet through a Cloudflare Worker. Member data is never stored in this
-   repository. There is no local demo data.
+   repository. There is no local sample data.
    ========================================================================== */
 
 (function () {

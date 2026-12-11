@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Spreadsheet CMS for the PATH Fitness and Rehab website.
 
-The site stays plain HTML. Editable copy is tagged across the demo pages with
+The site stays plain HTML. Editable copy is tagged across the site pages with
 ``data-cms="section.tag.01"`` keys, then exported to a spreadsheet
 (``content/site-content.csv`` and ``.xlsx``). After editing the sheet, run
-``build`` to write the new copy back into every demo page.
+``build`` to write the new copy back into every page.
 
 Commands
 --------
-    python3 tools/content.py export     # rebuild the sheet from the demo pages
-    python3 tools/content.py build      # apply sheet edits to the demo pages
+    python3 tools/content.py export     # rebuild the sheet from the site pages
+    python3 tools/content.py build      # apply sheet edits to the site pages
     python3 tools/content.py check      # compare sheet keys with the HTML
 
 Only the inside of tagged elements is replaced. Layout, links, images, scripts
@@ -30,15 +30,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cms  # noqa: E402  (local offset-aware scanner)
 
 ROOT = Path(__file__).resolve().parent.parent
-DEMO = ROOT / "demo"
 PAGES = [
-    DEMO / "index.html",
-    DEMO / "why.html",
-    DEMO / "services.html",
-    DEMO / "programs.html",
-    DEMO / "assessment.html",
-    DEMO / "team.html",
-    DEMO / "visit.html",
+    ROOT / "index.html",
+    ROOT / "why.html",
+    ROOT / "services.html",
+    ROOT / "programs.html",
+    ROOT / "assessment.html",
+    ROOT / "team.html",
+    ROOT / "visit.html",
 ]
 SITE = PAGES[0]
 SHEET_CSV = ROOT / "content" / "site-content.csv"
@@ -222,7 +221,7 @@ def clean_cms(source: str) -> str:
 
 def annotate() -> None:
     raise SystemExit(
-        "The demo pages are already annotated. Add data-cms keys by hand "
+        "The site pages are already annotated. Add data-cms keys by hand "
         "to the page you are editing."
     )
 
@@ -381,7 +380,7 @@ def write_xlsx(rows: list[dict[str, str]]) -> None:
         ("PATH website content", True),
         ("", False),
         ("Each topic has its own tab at the bottom of this workbook.", False),
-        ("This sheet updates the full site preview at /demo/. The opening soon page is separate.", False),
+        ("This sheet updates the live site at the root of the website.", False),
         ("Edit only the Text column. Do not change keys or delete the How to edit tab.", False),
         ("", False),
         ("1.  Click a topic tab and edit the Text column.", False),
@@ -535,7 +534,7 @@ def build() -> None:
 
     missing = [key for key in sheet_keys if key not in by_key and not key.startswith("seo.")]
     if missing:
-        print("Keys in the sheet that no longer exist in the demo pages:")
+        print("Keys in the sheet that no longer exist in the site pages:")
         for key in missing[:12]:
             print("  -", key)
         raise SystemExit("Fix the sheet keys, or run export to rebuild it.")
@@ -581,7 +580,7 @@ def build() -> None:
     else:
         print(f"Applied {changed} change(s) from {SHEET_CSV.relative_to(ROOT)}")
     if changed == 0:
-        print("The demo pages already match the sheet.")
+        print("The site pages already match the sheet.")
 
 
 def check() -> None:
@@ -602,7 +601,7 @@ def check() -> None:
     only_html = sorted(html_keys - sheet_keys)
     only_sheet = sorted(key for key in sheet_keys - html_keys if not key.startswith("seo."))
     print(
-        f"demo pages: {len(PAGES)}   site keys: {len(html_keys)}   "
+        f"site pages: {len(PAGES)}   site keys: {len(html_keys)}   "
         f"sheet keys: {len(sheet_keys)}"
     )
     if only_html:

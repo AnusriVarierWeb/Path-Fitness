@@ -3,16 +3,16 @@
 This site uses a small Git-based CMS:
 
 ```
-Google Sheets  ->  GitHub Action  ->  demo pages  ->  GitHub Pages / Netlify
+Google Sheets  ->  GitHub Action  ->  site pages  ->  GitHub Pages / Netlify
 ```
 
 - **Google Sheets** is where you edit, from any laptop or phone.
-- **GitHub Actions** rebuilds the demo pages on a schedule, or immediately when triggered.
+- **GitHub Actions** rebuilds the site pages on a schedule, or immediately when triggered.
 - **Your host** publishes the new commit.
 
 There is no CMS server and no database. The spreadsheet holds the copy. The repository holds the history, and the CSV is the readable diff.
 
-The sheet manages every page under `demo/`: home, why, services, programs, assessment, team and visit. Shared header and footer rows update all pages. The opening soon page at `index.html` is a separate standalone page and is not in the sheet.
+The sheet manages every page: home, why, services, programs, assessment, team and visit. Shared header and footer rows update all pages.
 
 ## 1. Put the workbook in Google Sheets
 
@@ -52,7 +52,7 @@ The repository is public and GitHub Pages is already enabled from `main` / root.
 
 Opening soon page: <https://anusrivarierweb.github.io/Path-Fitness/>
 
-Full site preview: <https://anusrivarierweb.github.io/Path-Fitness/demo/>
+Live site: <https://anusrivarierweb.github.io/Path-Fitness/>
 
 Pages rebuilds automatically after every push from the content Action. No further setup is needed.
 
@@ -64,7 +64,7 @@ Each run:
 
 1. Downloads the Google Sheet as XLSX.
 2. Runs `python3 tools/content.py build`.
-3. Commits the rebuilt pages under `demo/` and `content/site-content.csv` if the text changed.
+3. Commits the rebuilt pages and `content/site-content.csv` if the text changed.
 4. Pushes to `main`.
 
 Your host then deploys that commit:
@@ -135,16 +135,16 @@ The token needs **Contents: Read and write** because GitHub maps `repository_dis
 
 ## Notes
 
-- The Action commits the rebuilt pages under `demo/` and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
+- The Action commits the rebuilt pages and the CSV. The CSV gives you a readable diff. The XLSX stays a local working copy and is ignored by Git.
 - The build reads every tab except **How to edit**. You can rename topic tabs, but keep the **How to edit** tab and the column headers.
-- Do not change the `key` column. Keys connect a row to a place in one of the demo pages. Header and footer keys appear on every page and update them all.
+- Do not change the `key` column. Keys connect a row to a place in one of the site pages. Header and footer keys appear on every page and update them all.
 - A CSV cannot hold tabs. Use the XLSX for the topic tabs, or use the Google Sheet directly.
 - To change the WhatsApp number, address, images or quiz questions, edit the files listed in `README.md`.
 - If you outgrow the spreadsheet, the same build command works with any source that produces `content/site-content.csv`.
 
 ## Owner membership board
 
-The owner board at `demo/owner.html` is separate from the content sheet. It reads and writes the private Google Sheet through the Cloudflare Worker. There is no local seed, CSV or workbook in the repository.
+The owner board at `owner.html` is separate from the content sheet. It reads and writes the private Google Sheet through the Cloudflare Worker. There is no local seed, CSV or workbook in the repository.
 
 To change the member list, edit the Google Sheet directly or use the board. The board needs the passcode and the Worker URL in `assets/js/owner-config.js`.
 
